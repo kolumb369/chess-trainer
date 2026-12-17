@@ -3,11 +3,11 @@ const GLYPH = {
   k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟"
 };
 const state = {
-  version: "v17",
+  version: "v18", lastBot: null,
   grid: [],
   turn: "w",
   selected: null,
-  status: "Версія v17: хід білих"
+  status: "Версія v18: твій хід (білі)"
 };
 const inside = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
 const white = (p) => p !== "" && p === p.toUpperCase();
@@ -95,6 +95,21 @@ function validMoves(g, side) {
     return !kingInCheck(cg, side);
   });
 }
+function botBlackMove() {
+  const list = validMoves(state.grid, "b");
+  if (!list.length) return null;
+  const val = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
+  let best = list[0], bestSc = -999;
+  for (const m of list) {
+    const cap = state.grid[m[2]][m[3]];
+    let sc = cap ? val[cap.toLowerCase()] * 10 : 0;
+    sc += (7 - Math.abs(m[2] - 3.5) - Math.abs(m[3] - 3.5)) * 0.3;
+    if (sc > bestSc) { bestSc = sc; best = m; }
+  }
+  stepPiece(state.grid, best);
+  state.lastBot = best;
+  return sqName(best[0], best[1]) + sqName(best[2], best[3]);
+}
 function onTap(r, c) {
   const w = state.turn === "w";
   const cell = state.grid[r][c];
@@ -119,11 +134,13 @@ function onTap(r, c) {
     return;
   }
   stepPiece(state.grid, [sr, sc, r, c]);
-  state.turn = w ? "b" : "w";
-  const left = validMoves(state.grid, state.turn).length;
-  state.status = state.version + ": хід " + sqName(sr, sc) + sqName(r, c) +
-    (left ? " | далі " + (state.turn === "w" ? "білі" : "чорні")
-      : (kingInCheck(state.grid, state.turn) ? " | МАТ!" : " | ПАТ!"));
+  const myMove = sqName(sr, sc) + sqName(r, c);
+  const reply = botBlackMove();
+  state.turn = "w";
+  const left = validMoves(state.grid, "w").length;
+  state.status = state.version + ": ти " + myMove +
+    (reply ? " | чорні " + reply : (kingInCheck(state.grid, "b") ? " | МАТ!" : " | ПАТ!")) +
+    (reply && !left ? (kingInCheck(state.grid, "w") ? " | ТОБІ МАТ!" : " | ПАТ!") : "");
   render();
 }
 function render() {
@@ -138,7 +155,8 @@ function render() {
     const sq = document.createElement("div");
     const sel = state.selected && state.selected[0] === r && state.selected[1] === c;
     const dot = dots.some((m) => m[2] === r && m[3] === c);
-    sq.className = "sq " + ((r + c) % 2 ? "dark" : "light") + (sel ? " sel" : "") + (dot ? " dot" : "");
+    const lm = state.lastBot && ((state.lastBot[0] === r && state.lastBot[1] === c) || (state.lastBot[2] === r && state.lastBot[3] === c));
+    sq.className = "sq " + ((r + c) % 2 ? "dark" : "light") + (sel ? " sel" : "") + (dot ? " dot" : "") + (lm ? " last" : "");
     sq.textContent = GLYPH[state.grid[r][c]] || "";
     sq.onclick = () => onTap(r, c);
     board.appendChild(sq);
