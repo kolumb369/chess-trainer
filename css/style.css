@@ -422,7 +422,7 @@ body.gfx-low *, body.gfx-low *::before, body.gfx-low *::after {
   margin-top: 14px;
 }
 
-/* v54-menu-fix */
+/* v55-menu-fix */
 body .menu-card.menu-bg > .mateus-avatar {
   position: relative !important;
   top: 0 !important;
@@ -451,4 +451,33 @@ body .menu-card.menu-bg .menu-title {
   -webkit-text-stroke: 1.2px #120b05 !important;
   text-shadow: 0 2px 4px #000, 0 0 14px rgba(0, 0, 0, .95) !important;
   filter: none !important;
+}
+
+/* v55-align-fix */
+body .menu-card.menu-bg > .mateus-avatar {
+  display: grid !important;
+  place-items: center !important;
+  font-size: 26px !important;
+  line-height: 1 !important;
+  color: #f6dc92 !important;
+  text-align: center !important;
+}
+body .menu-card.menu-bg > .mateus-brand {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  text-align: center !important;
+}
+body .menu-card.menu-bg .mateus-crown {
+  margin: 0 auto -2px !important;
+}
+body .menu-card.menu-bg .menu-sub {
+  margin: 5px 0 0 0 !important;
+  text-align: center !important;
+  width: 100% !important;
+}
+body .menu-card.menu-bg .mateus-rule {
+  margin: 5px auto 0 !important;
+  width: 100% !important;
+  justify-content: center !important;
 }
