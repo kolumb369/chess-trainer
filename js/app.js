@@ -1,3 +1,36 @@
+function fmtClock(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return String(m).padStart(2, "0") + ":" + String(r).padStart(2, "0");
+}
+function syncClockDom() {
+  if (state.screen !== "game" || state.gameOver) {
+    state.lastTickMs = Date.now();
+    return;
+  }
+  const now = Date.now();
+  if (state.lastTickMs) {
+    const dt = (now - state.lastTickMs) / 1000;
+    if (dt > 0 && dt < 5) {
+      if (state.turn === "w") state.clockW = Math.max(0, state.clockW - dt);
+      else state.clockB = Math.max(0, state.clockB - dt);
+      if (state.clockW <= 0 || state.clockB <= 0) {
+        state.gameOver = true;
+        state.status = state.clockW <= 0 ? "Час білих вийшов" : "Час чорних вийшов";
+      }
+    }
+  }
+  state.lastTickMs = now;
+  const oppSide = state.playerSide === "w" ? "b" : "w";
+  const oppEl = document.getElementById("clock-opp");
+  const meEl = document.getElementById("clock-me");
+  if (oppEl) oppEl.textContent = "⏱ " + fmtClock(oppSide === "w" ? state.clockW : state.clockB);
+  if (meEl) meEl.textContent = "⏱ " + fmtClock(state.playerSide === "w" ? state.clockW : state.clockB);
+}
+if (!window.__mateusClock) {
+  window.__mateusClock = setInterval(syncClockDom, 500);
+}
 const CFG_KEY = "chess_trainer_cfg_v1";
 const DEFAULT_CFG = { nickname: "Гравець", sound: true, graphics: "high", coords: true, autoHint: true };
 function loadCfg() {
@@ -43,7 +76,7 @@ const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
 const state = {
   version: "v34", screen: "menu", cfg: loadCfg(), seenPos: {}, mode: "bot", level: "medium", theme: "classic", botOpening: "free", chosenColor: "w", playerSide: "w", botPly: 0, playerPly: 0, busy: false, castle: cloneCastle(FRESH_CASTLE), ep: null,
   flipped: false, grid: [], turn: "w", selected: null,
-  lastMove: null, gameOver: false, animateMove: false, lastActionKey: "", hintMove: null, coachText: "Натисни «Підказка» у будь-який момент партії — отримаєш хід і розбір позиції.", history: [], lessons: [], lessonIdx: 0,
+  lastMove: null, gameOver: false, clockW: 600, clockB: 600, lastTickMs: Date.now(), animateMove: false, lastActionKey: "", hintMove: null, coachText: "Натисни «Підказка» у будь-який момент партії — отримаєш хід і розбір позиції.", history: [], lessons: [], lessonIdx: 0,
   status: "Версія v34: твій хід (білі)"
 };
 const inside = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
@@ -150,6 +183,9 @@ function resetGame() {
   state.selected = null;
   state.lastMove = null;
   state.gameOver = false;
+  state.clockW = 600;
+  state.clockB = 600;
+  state.lastTickMs = Date.now();
   state.animateMove = false;
   state.lastActionKey = "";
   state.hintMove = null;
@@ -277,9 +313,9 @@ function renderMenuOrSettings(root) {
   const curAv = AVATARS.find((a) => a.id === state.cfg.avatar) || AVATARS[0];
   card.className = "menu-card" + (state.screen === "menu" ? " menu-bg" : "");
   if (state.screen === "menu") {
-    const avHtml = `<img src="assets/avatar-main.png?v=61" alt="">`;
+    const avHtml = `<img src="assets/avatar-main.png?v=62" alt="">`;
     const crown = `<svg class="mateus-crown" viewBox="0 0 36 20"><path fill="#e8c97a" d="M3 16L1 5l9 5 8-8 8 8 9-5-2 11z"/></svg>`;
-    card.innerHTML = `<img class="menu-bg-img" src="assets/menu-bg.png?v=61" alt=""><div class="mateus-brand"><div class="mateus-avatar">${avHtml}</div>${crown}<h2 class="menu-title">Mateus Chess</h2><p class="menu-sub">THINK. PLAN. WIN.</p><div class="mateus-rule">◆</div></div>`;
+    card.innerHTML = `<img class="menu-bg-img" src="assets/menu-bg.png?v=62" alt=""><div class="mateus-brand"><div class="mateus-avatar">${avHtml}</div>${crown}<h2 class="menu-title">Mateus Chess</h2><p class="menu-sub">THINK. PLAN. WIN.</p><div class="mateus-rule">◆</div></div>`;
     const list = document.createElement("div");
     list.className = "mateus-list";
     const items = [
@@ -386,7 +422,7 @@ function render() {
   const eloMap = { easy: "400", medium: "600", hard: "1100" };
   const oppCard = document.createElement("div");
   oppCard.className = "p-card";
-  oppCard.innerHTML = `<div class="p-badge">♛</div><div class="p-meta"><span class="p-name">${MODE_UA[state.mode]}: ${LEVEL_UA[state.level]}</span><span class="p-elo">ELO ≈ ${eloMap[state.level] || "600"}</span></div><div class="p-clock">⏱ 10:00</div>`;
+  oppCard.innerHTML = `<div class="p-badge">♛</div><div class="p-meta"><span class="p-name">${MODE_UA[state.mode]}: ${LEVEL_UA[state.level]}</span><span class="p-elo">ELO ≈ ${eloMap[state.level] || "600"}</span></div><div class="p-clock" id="clock-opp">⏱ 10:00</div>`;
   root.appendChild(oppCard);
   const frame = document.createElement("div");
   frame.className = "board-frame";
@@ -433,7 +469,7 @@ function render() {
 
   const meCard = document.createElement("div");
   meCard.className = "p-card";
-  meCard.innerHTML = `<div class="p-badge">♟</div><div class="p-meta"><span class="p-name">${state.cfg.nickname || "Ви"}</span><span class="p-elo">ELO: ${500 + (state.cfg.points || 0)}</span></div><div class="p-clock">⏱ 10:00</div>`;
+  meCard.innerHTML = `<div class="p-badge">♟</div><div class="p-meta"><span class="p-name">${state.cfg.nickname || "Ви"}</span><span class="p-elo">ELO: ${500 + (state.cfg.points || 0)}</span></div><div class="p-clock" id="clock-me">⏱ 10:00</div>`;
   root.appendChild(meCard);
   const acts = document.createElement("div");
   acts.className = "act-row";
@@ -559,7 +595,8 @@ function render() {
     panel.appendChild(navBar);
     document.body.appendChild(panel);
   }
+  syncClockDom();
   state.animateMove = false;
 }
-fetch("data/lessons.json?v=61").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
+fetch("data/lessons.json?v=62").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
 resetGame();
