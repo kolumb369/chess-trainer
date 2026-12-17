@@ -427,9 +427,9 @@ function renderMenuOrSettings(root) {
   const curAv = AVATARS.find((a) => a.id === state.cfg.avatar) || AVATARS[0];
   card.className = "menu-card" + (state.screen === "menu" ? " menu-bg" : " sub-gold");
   if (state.screen === "menu") {
-    const avHtml = `<img src="assets/avatar-main.png?v=78" alt="">`;
+    const avHtml = `<img src="assets/avatar-main.png?v=79" alt="">`;
     const crown = `<svg class="mateus-crown" viewBox="0 0 36 20"><path fill="#e8c97a" d="M3 16L1 5l9 5 8-8 8 8 9-5-2 11z"/></svg>`;
-    card.innerHTML = `<img class="menu-bg-img" src="assets/menu-bg.png?v=78" alt=""><div class="mateus-brand"><div class="mateus-avatar">${avHtml}</div>${crown}<h2 class="menu-title">Mateus Chess</h2><p class="menu-sub">THINK. PLAN. WIN.</p><div class="mateus-rule">◆</div></div>`;
+    card.innerHTML = `<img class="menu-bg-img" src="assets/menu-bg.png?v=79" alt=""><div class="mateus-brand"><div class="mateus-avatar">${avHtml}</div>${crown}<h2 class="menu-title">Mateus Chess</h2><p class="menu-sub">THINK. PLAN. WIN.</p><div class="mateus-rule">◆</div></div>`;
     const list = document.createElement("div");
     list.className = "mateus-list";
     const items = [
@@ -489,13 +489,18 @@ function renderMenuOrSettings(root) {
     card.appendChild(back);
   } else if (state.screen === "review" && state.reviewGame) {
     const gm = state.reviewGame;
-    card.innerHTML = `<h2 class="menu-title">Аналіз партії</h2><p class="menu-sub">${gm.res} vs ${gm.opp} (${gm.delta} Elo) · Хід ${state.reviewPly}/${gm.moves.length}</p>`;
+    const side = gm.side || "w";
+    card.innerHTML = `<h2 class="menu-title">Аналіз партії</h2><p class="menu-sub">${gm.res} vs ${gm.opp} (${gm.delta} Elo) · Півхід ${state.reviewPly}/${gm.moves.length}</p>`;
     const bWrap = document.createElement("div");
-    bWrap.className = "board-frame";
-    const bd = document.createElement("div");
-    bd.className = "board theme-" + state.theme;
+    bWrap.className = "board-frame review-frame";
     const base = Array.from({ length: 8 }, (_, i) => i);
     const ord = state.flipped ? base.slice().reverse() : base;
+    const rCol = document.createElement("div");
+    rCol.className = "ranks-col";
+    ord.forEach((r) => { const s = document.createElement("span"); s.textContent = String(8 - r); rCol.appendChild(s); });
+    bWrap.appendChild(rCol);
+    const bd = document.createElement("div");
+    bd.className = "board theme-" + state.theme;
     ord.forEach((r) => ord.forEach((c) => {
       const sq = document.createElement("div");
       const lm = state.lastMove && ((state.lastMove[0] === r && state.lastMove[1] === c) || (state.lastMove[2] === r && state.lastMove[3] === c));
@@ -504,16 +509,41 @@ function renderMenuOrSettings(root) {
       bd.appendChild(sq);
     }));
     bWrap.appendChild(bd);
+    const fRow = document.createElement("div");
+    fRow.className = "files-row";
+    ord.forEach((c) => { const s = document.createElement("span"); s.textContent = "abcdefgh"[c]; fRow.appendChild(s); });
+    bWrap.appendChild(fRow);
     card.appendChild(bWrap);
+
+    let stepAnalysis = "Стартова позиція партії. Натисни «Вперед ›», щоб розібрати кожен хід.";
+    if (state.reviewPly > 0) {
+      const prevG = startGrid();
+      const meta = { castle: cloneCastle(FRESH_CASTLE), ep: null };
+      for (let i = 0; i < state.reviewPly - 1; i++) stepPiece(prevG, gm.moves[i], meta);
+      const curMv = gm.moves[state.reviewPly - 1];
+      const mover = (state.reviewPly - 1) % 2 === 0 ? "w" : "b";
+      const moverUa = mover === "w" ? "Білі" : "Чорні";
+      const det = analyzeMoveDetailed(prevG, state.grid, mover, curMv, {});
+      const mat = computeMaterial(state.grid, side);
+      const bal = mat.diff > 0 ? `+${mat.diff}` : String(mat.diff);
+      stepAnalysis = `Хід #${state.reviewPly} (${moverUa}): ${det} Баланс матеріалу: ${bal}.`;
+    }
     const rep = document.createElement("div");
     rep.className = "coach-box";
-    rep.textContent = buildPositionReport(state.grid, gm.side || "w");
+    rep.textContent = stepAnalysis;
     card.appendChild(rep);
+
     const nav = document.createElement("div");
     nav.className = "bar";
-    nav.appendChild(mkBtn("‹ Назад", false, () => openGameReview(gm, state.reviewPly - 1)));
-    nav.appendChild(mkBtn("Вперед ›", false, () => openGameReview(gm, state.reviewPly + 1)));
-    nav.appendChild(mkBtn("До рейтингу", true, () => { state.screen = "rating"; render(); }));
+    const bPrev = mkBtn("‹ Назад", false, () => openGameReview(gm, state.reviewPly - 1));
+    const bNext = mkBtn("Вперед ›", false, () => openGameReview(gm, state.reviewPly + 1));
+    const bBack = mkBtn("До рейтингу", true, () => { state.screen = "rating"; render(); });
+    bPrev.className = "mateus-item";
+    bNext.className = "mateus-item";
+    bBack.className = "mateus-item active";
+    nav.appendChild(bPrev);
+    nav.appendChild(bNext);
+    nav.appendChild(bBack);
     card.appendChild(nav);
   } else {
     card.innerHTML = `<h2 class="menu-title">Налаштування</h2>`;
@@ -785,5 +815,5 @@ function render() {
   syncClockDom();
   state.animateMove = false;
 }
-fetch("data/lessons.json?v=78").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
+fetch("data/lessons.json?v=79").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
 resetGame();
