@@ -8,7 +8,7 @@ const LEVELS = ["easy", "medium", "hard"];
 const LEVEL_UA = { easy: "Новачок", medium: "Середній", hard: "Сильний" };
 const state = {
   lessons: [], sideFilter: "all",
-  idx: 0, grid: [], node: null, history: [], selected: null,
+  idx: 0, grid: [], node: null, rules: initRulesState("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"), history: [], selected: null,
   lastMove: null, flipped: false, theme: "classic", pieceSet: "staunton", botLevel: "medium",
   varPos: -1, tried: [], status: "Завантаження...", score: 0
 };
@@ -26,6 +26,7 @@ function coord(r, c) { return "abcdefgh"[c] + (8 - r); }
 function applyUci(grid, uci) {
   const [fr, fc] = [8 - +uci[1], "abcdefgh".indexOf(uci[0])];
   const [tr, tc] = [8 - +uci[3], "abcdefgh".indexOf(uci[2])];
+  if (state.rules) updateRights(state.rules, grid, [fr, fc, tr, tc, grid[tr][tc] || ""]);
   makeMove(grid, [fr, fc, tr, tc, grid[tr][tc] || ""]);
   return [fr, fc, tr, tc];
 }
@@ -43,7 +44,7 @@ function currentOptions() {
   if (!legal) {
     state.status = inCheck(state.grid, playerWhite)
       ? "Твій король під шахом — зроби хід, який знімає шах."
-      : "Нелегальний хід (" + coord(sr, sc) + coord(r, c) + ") за правилами шахів.";
+      : explainIllegalMove(state.grid, sr, sc, r, c);
     render();
     return;
   }
@@ -62,6 +63,7 @@ function loadLesson(i) {
   const cur = list[state.idx];
   state.grid = parseFen(cur.fen);
   state.node = cur.tree || null;
+  state.rules = initRulesState(cur.fen);
   state.history = [];
   state.selected = null;
   state.lastMove = null;
@@ -183,6 +185,7 @@ function render() {
   root.appendChild(top);
   const board = document.createElement("div");
   board.className = "board theme-" + state.theme;
+  const dots = state.selected ? targetsForSquare(state.grid, state.selected[0], state.selected[1]) : [];
   const order = state.flipped ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
   order.forEach((r, ri) => order.forEach((c, ci) => {
     const sq = document.createElement("div");
@@ -191,7 +194,7 @@ function render() {
       (state.lastMove[0] === r && state.lastMove[1] === c) ||
       (state.lastMove[2] === r && state.lastMove[3] === c)
     );
-    sq.className = "sq " + ((r + c) % 2 ? "dark" : "light") + (sel ? " sel" : "") + (lm ? " last" : "");
+    sq.className = "sq " + ((r + c) % 2 ? "dark" : "light") + (sel ? " sel" : "") + (lm ? " last" : "") + (dots.some((m) => m[2] === r && m[3] === c) ? " dot" : "");
     sq.innerHTML = renderPieceHtml(state.grid[r][c], state.pieceSet);
     if (ci === 0) { const rk = document.createElement("span"); rk.className = "rk"; rk.textContent = String(8 - r); sq.appendChild(rk); }
     if (ri === 7) { const fl = document.createElement("span"); fl.className = "fl"; fl.textContent = "abcdefgh"[c]; sq.appendChild(fl); }
@@ -225,4 +228,4 @@ function render() {
     root.appendChild(ul);
   }
 }
-fetch("data/lessons.json?v=14").then((r) => r.json()).then((list) => { state.lessons = list; loadLesson(0); });
+fetch("data/lessons.json?v=15").then((r) => r.json()).then((list) => { state.lessons = list; loadLesson(0); });
