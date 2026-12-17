@@ -1,0 +1,12 @@
+{
+  "name": "Mateus Chess",
+  "short_name": "Mateus Chess",
+  "start_url": "./?v=80",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d0a06",
+  "theme_color": "#1a130b",
+  "icons": [
+    { "src": "assets/avatar-main.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
