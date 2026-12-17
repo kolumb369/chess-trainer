@@ -330,9 +330,9 @@ function renderMenuOrSettings(root) {
   const curAv = AVATARS.find((a) => a.id === state.cfg.avatar) || AVATARS[0];
   card.className = "menu-card" + (state.screen === "menu" ? " menu-bg" : "");
   if (state.screen === "menu") {
-    const avHtml = `<img src="assets/avatar-main.png?v=67" alt="">`;
+    const avHtml = `<img src="assets/avatar-main.png?v=68" alt="">`;
     const crown = `<svg class="mateus-crown" viewBox="0 0 36 20"><path fill="#e8c97a" d="M3 16L1 5l9 5 8-8 8 8 9-5-2 11z"/></svg>`;
-    card.innerHTML = `<img class="menu-bg-img" src="assets/menu-bg.png?v=67" alt=""><div class="mateus-brand"><div class="mateus-avatar">${avHtml}</div>${crown}<h2 class="menu-title">Mateus Chess</h2><p class="menu-sub">THINK. PLAN. WIN.</p><div class="mateus-rule">◆</div></div>`;
+    card.innerHTML = `<img class="menu-bg-img" src="assets/menu-bg.png?v=68" alt=""><div class="mateus-brand"><div class="mateus-avatar">${avHtml}</div>${crown}<h2 class="menu-title">Mateus Chess</h2><p class="menu-sub">THINK. PLAN. WIN.</p><div class="mateus-rule">◆</div></div>`;
     const list = document.createElement("div");
     list.className = "mateus-list";
     const items = [
@@ -476,8 +476,12 @@ function render() {
     sq.onclick = () => onTap(r, c);
     board.appendChild(sq);
   }));
-  if (state.hintMove || state.threatMove) board.insertAdjacentHTML("beforeend", buildArrowsSvg(state.hintMove, state.threatMove, state.flipped));
   frame.appendChild(board);
+  if (state.hintMove || state.threatMove) {
+    const wrap = document.createElement("div");
+    wrap.innerHTML = buildArrowsSvg(state.hintMove, state.threatMove, state.flipped);
+    board.appendChild(wrap.firstElementChild);
+  }
 
   const files = document.createElement("div");
   files.className = "files-row";
@@ -507,10 +511,12 @@ function render() {
       render();
     }],
     ['<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.2-4.2"/>', "Аналіз", () => {
-      const res = computeCoachArrows(state.grid, state.playerSide, state.seenPos);
+      state.busy = false;
+      state.selected = null;
+      const res = computeCoachArrows(state.grid, state.turn, state.seenPos);
       state.hintMove = res.good;
       state.threatMove = res.threat;
-      state.coachText = buildPositionReport(state.grid, state.playerSide) + " " + res.why;
+      state.coachText = buildPositionReport(state.grid, state.turn) + " " + res.why;
       render();
     }]
   ];
@@ -620,5 +626,5 @@ function render() {
   syncClockDom();
   state.animateMove = false;
 }
-fetch("data/lessons.json?v=67").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
+fetch("data/lessons.json?v=68").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
 resetGame();
