@@ -387,18 +387,23 @@ body.gfx-low *, body.gfx-low *::before, body.gfx-low *::after {
 .m-arrow { margin-left: auto; color: #f6dc92; font-size: 11px; }
 
 .menu-card.menu-bg > .mateus-avatar {
-  position: fixed;
-  top: 14px;
-  left: 22px;
+  position: relative;
+  top: auto;
+  left: auto;
   right: auto;
-  margin: 0;
+  align-self: flex-start;
+  margin: 4px 0 6px 71px;
   width: 56px;
   height: 56px;
   z-index: 12;
 }
 .menu-card.menu-bg > .mateus-brand {
-  margin-top: 62px;
+  margin-top: 0;
   margin-left: 22px;
+}
+.menu-card.menu-bg .mateus-crown {
+  margin-left: 58px;
+  margin-bottom: -2px;
 }
 .menu-card.menu-bg .menu-title {
   font-family: "Cinzel", Georgia, serif;
@@ -406,6 +411,12 @@ body.gfx-low *, body.gfx-low *::before, body.gfx-low *::after {
   font-size: 28px;
   letter-spacing: 1.8px;
   text-transform: uppercase;
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  color: #fff9eb;
+  -webkit-text-stroke: 1px #140d06;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .98)) drop-shadow(0 0 12px rgba(0, 0, 0, .92));
 }
 .menu-card.menu-bg .mateus-list {
   margin-top: 14px;
