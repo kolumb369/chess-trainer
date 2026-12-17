@@ -1,3 +1,7 @@
+window.onerror = (m, s, l) => {
+  const el = document.getElementById("app");
+  if (el) el.textContent = "JS error: " + m + " (line " + l + ")";
+};
 const GLYPH = {
   K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙",
   k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟"
@@ -112,6 +116,6 @@ function render() {
   nav.appendChild(btn("Наступний урок", false, () => loadLesson(state.idx + 1)));
   root.appendChild(nav);
 }
-fetch("data/lessons.json?v=4")
+fetch("data/lessons.json?v=5")
   .then((r) => r.json())
   .then((list) => { state.lessons = list; loadLesson(0); });
