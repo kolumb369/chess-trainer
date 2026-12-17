@@ -1,0 +1,137 @@
+const ENG_VAL = { p: 100, n: 320, b: 335, r: 500, q: 900, k: 20000 };
+const PST_P = [
+  0,0,0,0,0,0,0,0, 50,50,50,50,50,50,50,50,
+  10,10,20,30,30,20,10,10, 5,5,10,27,27,10,5,5,
+  0,0,0,24,24,0,0,0, 5,-5,-10,0,0,-10,-5,5,
+  5,10,10,-20,-20,10,10,5, 0,0,0,0,0,0,0,0
+];
+const PST_N = [
+  -50,-40,-30,-30,-30,-30,-40,-50, -40,-20,0,0,0,0,-20,-40,
+  -30,0,12,16,16,12,0,-30, -30,5,16,22,22,16,5,-30,
+  -30,0,16,22,22,16,0,-30, -30,5,12,16,16,12,5,-30,
+  -40,-20,0,5,5,0,-20,-40, -50,-40,-30,-30,-30,-30,-40,-50
+];
+const PST_B = [
+  -20,-10,-10,-10,-10,-10,-10,-20, -10,0,0,0,0,0,0,-10,
+  -10,0,8,12,12,8,0,-10, -10,6,8,12,12,8,6,-10,
+  -10,0,12,12,12,12,0,-10, -10,10,10,10,10,10,10,-10,
+  -10,5,0,0,0,0,5,-10, -20,-10,-10,-10,-10,-10,-10,-20
+];
+const PST_K = [
+  -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30,
+  -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30,
+  -20,-30,-30,-40,-40,-30,-30,-20, -10,-20,-20,-20,-20,-20,-20,-10,
+  20,20,0,0,0,0,20,20, 20,30,10,0,0,10,30,20
+];
+const posKey = (g, side) => g.map((r) => r.map((x) => x || ".").join("")).join("/") + " " + side;
+function pstBonus(kind, r, c, isW) {
+  const idx = (isW ? r : 7 - r) * 8 + c;
+  if (kind === "p") return PST_P[idx];
+  if (kind === "n") return PST_N[idx];
+  if (kind === "b") return PST_B[idx];
+  if (kind === "k") return PST_K[idx];
+  return 0;
+}
+
+function tacticScore(g, side) {
+  const isW = side === "w";
+  const opp = isW ? "b" : "w";
+  const mine = rawMoves(g, side);
+  const theirs = rawMoves(g, opp);
+  const defended = new Set(theirs.map((m) => m[2] * 8 + m[3]));
+  const atkCount = {};
+  let bonus = 0;
+  for (const m of mine) {
+    const target = g[m[2]][m[3]];
+    if (!target || white(target) === isW) continue;
+    const sq = m[0] * 8 + m[1];
+    const attV = ENG_VAL[g[m[0]][m[1]].toLowerCase()];
+    const tgtV = ENG_VAL[target.toLowerCase()];
+    if (tgtV > attV) bonus += Math.min(80, (tgtV - attV) * 0.16);
+    if (!defended.has(m[2] * 8 + m[3])) bonus += Math.min(60, tgtV * 0.12);
+    atkCount[sq] = (atkCount[sq] || 0) + 1;
+  }
+  for (const sq in atkCount) {
+    if (atkCount[sq] >= 2) bonus += 38;
+  }
+  return bonus;
+}
+
+function evaluatePos(g, side) {
+  let sc = 0;
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const p = g[r][c];
+    if (!p) continue;
+    const w = white(p), k = p.toLowerCase();
+    const v = ENG_VAL[k] + pstBonus(k, r, c, w);
+    sc += w ? v : -v;
+  }
+  if (g[1][5] === "") sc += 32;
+  if (g[6][5] === "") sc -= 32;
+  sc += tacticScore(g, "w") - tacticScore(g, "b");
+  return side === "w" ? sc : -sc;
+}
+const mvv = (g, m) => {
+  const cap = g[m[2]][m[3]];
+  if (!cap) return 0;
+  return ENG_VAL[cap.toLowerCase()] * 10 - ENG_VAL[g[m[0]][m[1]].toLowerCase()];
+};
+
+function quiesce(g, side, alpha, beta, qDepth) {
+  const stand = evaluatePos(g, side);
+  if (stand >= beta || qDepth <= 0) return stand;
+  if (stand > alpha) alpha = stand;
+  const opp = side === "w" ? "b" : "w";
+  const caps = validMoves(g, side)
+    .filter((m) => g[m[2]][m[3]] !== "")
+    .sort((a, b) => mvv(g, b) - mvv(g, a));
+  for (const m of caps) {
+    const ng = copyG(g);
+    stepPiece(ng, m);
+    const val = -quiesce(ng, opp, -beta, -alpha, qDepth - 1);
+    if (val >= beta) return beta;
+    if (val > alpha) alpha = val;
+  }
+  return alpha;
+}
+
+function negamax(g, side, depth, alpha, beta, ply) {
+  const list = validMoves(g, side);
+  if (!list.length) {
+    if (kingInCheck(g, side)) return -30000 + ply;
+    const mat = evaluatePos(g, side);
+    return mat > 150 ? -2500 : mat < -150 ? 600 : 0;
+  }
+  if (depth <= 0) return quiesce(g, side, alpha, beta, 3);
+  list.sort((a, b) => mvv(g, b) - mvv(g, a));
+  const opp = side === "w" ? "b" : "w";
+  let best = -99999;
+  for (const m of list) {
+    const ng = copyG(g);
+    stepPiece(ng, m);
+    const val = -negamax(ng, opp, depth - 1, -beta, -alpha, ply + 1);
+    if (val > best) best = val;
+    if (val > alpha) alpha = val;
+    if (alpha >= beta) break;
+  }
+  return best;
+}
+
+function chooseBestEngineMove(g, side, level, seenPos) {
+  const list = validMoves(g, side);
+  if (!list.length) return null;
+  const depth = level === "easy" ? 1 : level === "hard" ? 3 : 2;
+  const opp = side === "w" ? "b" : "w";
+  const scored = list.map((m) => {
+    const ng = copyG(g);
+    stepPiece(ng, m);
+    let val = -negamax(ng, opp, depth - 1, -99999, 99999, 1);
+    const rep = (seenPos && seenPos[posKey(ng, opp)]) || 0;
+    if (rep > 0) val -= rep * 95;
+    if (level === "easy") val += (Math.random() - 0.5) * 140;
+    return { m, val };
+  }).sort((a, b) => b.val - a.val);
+  const spread = level === "easy" ? 90 : level === "medium" ? 26 : 12;
+  const pool = scored.filter((x) => scored[0].val - x.val <= spread);
+  return pool[Math.floor(Math.random() * pool.length)].m;
+}

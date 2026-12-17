@@ -10,10 +10,10 @@ const THEMES = ["classic", "oak", "diamond"];
 const THEME_UA = { classic: "Класика", oak: "Дуб", diamond: "Алмаз" };
 const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
 const state = {
-  version: "v19", mode: "bot", level: "medium", theme: "classic",
+  version: "v20", seenPos: {}, mode: "bot", level: "medium", theme: "classic",
   flipped: false, grid: [], turn: "w", selected: null,
   lastMove: null, history: [], lessons: [], lessonIdx: 0,
-  status: "Версія v19: твій хід (білі)"
+  status: "Версія v20: твій хід (білі)"
 };
 const inside = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
 const white = (p) => p !== "" && p === p.toUpperCase();
@@ -101,26 +101,11 @@ function scoreGrid(g, side) {
   return s;
 }
 function botMove(side) {
-  const list = validMoves(state.grid, side);
-  if (!list.length) return null;
-  let best = list[0], bestSc = -9999;
-  if (state.level === "easy") {
-    best = list[Math.floor(Math.random() * Math.min(list.length, 6))];
-  } else {
-    const opp = side === "w" ? "b" : "w";
-    for (const m of list) {
-      const g1 = copyG(state.grid); stepPiece(g1, m);
-      let sc = scoreGrid(g1, side);
-      if (state.level === "hard") {
-        const replies = validMoves(g1, opp);
-        sc = replies.length ? Math.min(...replies.map((rm) => {
-          const g2 = copyG(g1); stepPiece(g2, rm); return scoreGrid(g2, side);
-        })) : 500;
-      }
-      if (sc > bestSc) { bestSc = sc; best = m; }
-    }
-  }
+  const best = chooseBestEngineMove(state.grid, side, state.level, state.seenPos);
+  if (!best) return null;
   stepPiece(state.grid, best);
+  const k = posKey(state.grid, side === "w" ? "b" : "w");
+  state.seenPos[k] = (state.seenPos[k] || 0) + 1;
   state.lastMove = best;
   return sqName(best[0], best[1]) + sqName(best[2], best[3]);
 }
@@ -130,6 +115,7 @@ function resetGame() {
   state.selected = null;
   state.lastMove = null;
   state.history = [];
+  state.seenPos = {};
   const les = state.lessons[state.lessonIdx];
   state.status = state.mode === "trainer" && les
     ? "Тренажер: " + les.title
@@ -149,6 +135,8 @@ function onTap(r, c) {
   if (!ok) { state.status = "Заборонено: " + sqName(sr, sc) + " -> " + sqName(r, c); render(); return; }
   state.history.push({ grid: copyG(state.grid), turn: state.turn, lastMove: state.lastMove });
   stepPiece(state.grid, [sr, sc, r, c]);
+  const pk = posKey(state.grid, w ? "b" : "w");
+  state.seenPos[pk] = (state.seenPos[pk] || 0) + 1;
   const mv = sqName(sr, sc) + sqName(r, c);
   state.lastMove = [sr, sc, r, c];
   if (state.mode === "solo") {
@@ -222,5 +210,5 @@ function render() {
   bot.appendChild(mkBtn("Заново", false, resetGame));
   root.appendChild(bot);
 }
-fetch("data/lessons.json?v=19").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
+fetch("data/lessons.json?v=20").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
 resetGame();

@@ -42,11 +42,11 @@ button.active { background: #d69e2e; color: #111417; border-color: #f6e05e; }
 }
 .theme-oak {
   border-color: #6b4226;
-  background-image: url("../assets/board-oak.png?v=19");
+  background-image: url("../assets/board-oak.png?v=20");
 }
 .theme-diamond {
   border-color: #c7d2fe;
-  background-image: url("../assets/board-diamond.png?v=19");
+  background-image: url("../assets/board-diamond.png?v=20");
 }
 .sq {
   aspect-ratio: 1;
