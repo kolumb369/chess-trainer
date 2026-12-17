@@ -495,32 +495,65 @@ function pickBlackOpeningMove(g, openingKey, blackPly) {
 function computeCoachArrows(g, side, seenPos) {
   const opp = side === "w" ? "b" : "w";
   const good = chooseBestEngineMove(g, side, "hint", seenPos);
-  const threat = chooseBestEngineMove(g, opp, "fast", seenPos);
-  let why = "";
+  const threats = findSeriousThreats(g, side);
+  const parts = [];
+  if (threats.length) {
+    parts.push("Серйозні загрози: " + threats.map((t) => t.text).join("; ") + ".");
+  } else {
+    parts.push("Прямих серйозних загроз зараз немає.");
+  }
   if (good) {
     const [sr, sc, tr, tc] = good;
     const p = g[sr][sc];
-    const cap = g[tr][tc];
     const ng = copyG(g);
     stepPiece(ng, good);
-    const hits = rawMoves(ng, side)
-      .filter((m) => m[0] === tr && m[1] === tc && ng[m[2]][m[3]] && white(ng[m[2]][m[3]]) !== (side === "w"))
-      .map((m) => `${MAT_NAME[ng[m[2]][m[3]].toLowerCase()]} ${sqName(m[2], m[3])}`);
-    const wasHit = rawMoves(g, opp).some((m) => m[2] === sr && m[3] === sc);
-    const goals = [];
-    if (cap) goals.push(`забирає ${MAT_NAME[cap.toLowerCase()]} на ${sqName(tr, tc)}`);
-    if (wasHit) goals.push(`виводить ${MAT_NAME[p.toLowerCase()]} з-під удару`);
-    if (hits.length) goals.push(`створює удар на ${hits.slice(0, 2).join(" і ")}`);
-    if (kingInCheck(ng, opp)) goals.push("дає шах королю");
-    why = `${MAT_NAME[p.toLowerCase()]} ${sqName(sr, sc)}→${sqName(tr, tc)}: ` +
-      (goals.length ? goals.join(", ") : `займає поле ${sqName(tr, tc)} і покращує активність`) + ".";
+    const left = findSeriousThreats(ng, side).length;
+    const fix = left < threats.length ? "знімає загрозу" : "покращує позицію";
+    parts.push(`Відповідь (зелена стрілка): ${MAT_NAME[p.toLowerCase()]} ${sqName(sr, sc)}→${sqName(tr, tc)} (${fix}).`);
   }
-  if (threat) {
-    const tp = g[threat[0]][threat[1]];
-    const tcap = g[threat[2]][threat[3]];
-    const tName = tp ? MAT_NAME[tp.toLowerCase()] : "фігура";
-    const tGoal = tcap ? `б’є ${MAT_NAME[tcap.toLowerCase()]} на ${sqName(threat[2], threat[3])}` : `тисне на ${sqName(threat[2], threat[3])}`;
-    why += ` Загроза (червона стрілка): ${tName} ${sqName(threat[0], threat[1])}→${sqName(threat[2], threat[3])} (${tGoal}).`;
+  return { good, threats: threats.map((t) => t.m), why: parts.join(" ") };
+}
+function findSeriousThreats(g, side) {
+  const opp = side === "w" ? "b" : "w";
+  const isW = side === "w";
+  const list = validMoves(g, opp);
+  const scored = [];
+  const seen = new Set();
+  for (const m of list) {
+    const [sr, sc, tr, tc] = m;
+    const key = `${sr}${sc}${tr}${tc}`;
+    if (seen.has(key)) continue;
+    const att = g[sr][sc];
+    const tgt = g[tr][tc];
+    if (!att) continue;
+    const ng = copyG(g);
+    stepPiece(ng, m);
+    const givesMate = !validMoves(ng, side).length && kingInCheck(ng, side);
+    const givesChk = kingInCheck(ng, side);
+    let sev = 0;
+    let reason = "";
+    if (givesMate) {
+      sev = 5000;
+      reason = "мат у 1 хід";
+    } else if (tgt && white(tgt) === isW) {
+      const av = ENG_VAL[att.toLowerCase()];
+      const tv = ENG_VAL[tgt.toLowerCase()];
+      const def = attackersOfSquare(g, tr, tc, side).length > 0;
+      if (!def && tv >= 100) {
+        sev = tv + 120;
+        reason = `б’є незахищену фігуру (${MAT_NAME[tgt.toLowerCase()]})`;
+      } else if (tv > av) {
+        sev = (tv - av) + 150;
+        reason = `вигідний удар по ${MAT_NAME[tgt.toLowerCase()]}`;
+      }
+    } else if (givesChk) {
+      sev = 220;
+      reason = "дає шах королю";
+    }
+    if (sev > 0) {
+      seen.add(key);
+      scored.push({ m, sev, text: `${MAT_NAME[att.toLowerCase()]} ${sqName(sr, sc)}→${sqName(tr, tc)} (${reason})` });
+    }
   }
-  return { good, threat, why: why.trim() };
+  return scored.sort((a, b) => b.sev - a.sev).slice(0, 3);
 }

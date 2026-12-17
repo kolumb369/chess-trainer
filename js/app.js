@@ -1,4 +1,4 @@
-function buildArrowsSvg(good, threat, flipped) {
+function buildArrowsSvg(good, threats, flipped) {
   const pt = (r, c) => [(flipped ? 7 - c : c) * 12.5 + 6.25, (flipped ? 7 - r : r) * 12.5 + 6.25];
   const line = (m, col) => {
     if (!m) return "";
@@ -11,7 +11,8 @@ function buildArrowsSvg(good, threat, flipped) {
     const rx = ex - ux * 2.6 + uy * 2.1, ry = ey - uy * 2.6 - ux * 2.1;
     return `<line x1="${x1}" y1="${y1}" x2="${ex}" y2="${ey}" stroke="${col}" stroke-width="2.1" stroke-linecap="round" opacity="0.9"/><polygon points="${x2},${y2} ${lx},${ly} ${rx},${ry}" fill="${col}" opacity="0.95"/>`;
   };
-  return `<svg class="arrow-layer" viewBox="0 0 100 100">${line(threat, "#ef4444")}${line(good, "#22c55e")}</svg>`;
+  const red = (Array.isArray(threats) ? threats : (threats ? [threats] : [])).map((m) => line(m, "#ef4444")).join("");
+  return `<svg class="arrow-layer" viewBox="0 0 100 100">${red}${line(good, "#22c55e")}</svg>`;
 }
 function fmtClock(sec) {
   const s = Math.max(0, Math.floor(sec));
@@ -117,7 +118,7 @@ const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
 const state = {
   version: "v34", screen: "menu", cfg: loadCfg(), seenPos: {}, mode: "bot", level: "medium", theme: "classic", botOpening: "free", chosenColor: "w", playerSide: "w", botPly: 0, playerPly: 0, busy: false, castle: cloneCastle(FRESH_CASTLE), ep: null,
   flipped: false, grid: [], turn: "w", selected: null,
-  lastMove: null, gameOver: false, clockW: 600, clockB: 600, lastTickMs: Date.now(), animateMove: false, lastActionKey: "", hintMove: null, threatMove: null, coachText: "Натисни «Підказка» у будь-який момент партії — отримаєш хід і розбір позиції.", history: [], lessons: [], lessonIdx: 0,
+  lastMove: null, gameOver: false, clockW: 600, clockB: 600, lastTickMs: Date.now(), animateMove: false, lastActionKey: "", hintMove: null, threatMoves: [], coachText: "Натисни «Підказка» у будь-який момент партії — отримаєш хід і розбір позиції.", history: [], lessons: [], lessonIdx: 0,
   status: "Версія v34: твій хід (білі)"
 };
 const inside = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
@@ -230,7 +231,7 @@ function resetGame() {
   state.animateMove = false;
   state.lastActionKey = "";
   state.hintMove = null;
-  state.threatMove = null;
+  state.threatMoves = [];
   state.history = [];
   state.seenPos = {};
   state.botPly = 0;
@@ -297,7 +298,7 @@ function onTap(r, c) {
   state.lastMove = [sr, sc, r, c];
   state.animateMove = true;
   state.hintMove = null;
-  state.threatMove = null;
+  state.threatMoves = [];
   state.coachText = analyzeMoveDetailed(state.history[state.history.length - 1].grid, state.grid, w ? "w" : "b", [sr, sc, r, c], state.seenPos);
   if (state.mode === "solo") {
     state.turn = w ? "b" : "w";
@@ -356,9 +357,9 @@ function renderMenuOrSettings(root) {
   const curAv = AVATARS.find((a) => a.id === state.cfg.avatar) || AVATARS[0];
   card.className = "menu-card" + (state.screen === "menu" ? " menu-bg" : "");
   if (state.screen === "menu") {
-    const avHtml = `<img src="assets/avatar-main.png?v=71" alt="">`;
+    const avHtml = `<img src="assets/avatar-main.png?v=72" alt="">`;
     const crown = `<svg class="mateus-crown" viewBox="0 0 36 20"><path fill="#e8c97a" d="M3 16L1 5l9 5 8-8 8 8 9-5-2 11z"/></svg>`;
-    card.innerHTML = `<img class="menu-bg-img" src="assets/menu-bg.png?v=71" alt=""><div class="mateus-brand"><div class="mateus-avatar">${avHtml}</div>${crown}<h2 class="menu-title">Mateus Chess</h2><p class="menu-sub">THINK. PLAN. WIN.</p><div class="mateus-rule">◆</div></div>`;
+    card.innerHTML = `<img class="menu-bg-img" src="assets/menu-bg.png?v=72" alt=""><div class="mateus-brand"><div class="mateus-avatar">${avHtml}</div>${crown}<h2 class="menu-title">Mateus Chess</h2><p class="menu-sub">THINK. PLAN. WIN.</p><div class="mateus-rule">◆</div></div>`;
     const list = document.createElement("div");
     list.className = "mateus-list";
     const items = [
@@ -503,9 +504,9 @@ function render() {
     board.appendChild(sq);
   }));
   frame.appendChild(board);
-  if (state.hintMove || state.threatMove) {
+  if (state.hintMove || (state.threatMoves && state.threatMoves.length)) {
     const wrap = document.createElement("div");
-    wrap.innerHTML = buildArrowsSvg(state.hintMove, state.threatMove, state.flipped);
+    wrap.innerHTML = buildArrowsSvg(state.hintMove, state.threatMoves, state.flipped);
     board.appendChild(wrap.firstElementChild);
   }
 
@@ -527,12 +528,12 @@ function render() {
     ['<path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/>', "Повернути", () => {
       const s = state.history.pop();
       if (s) { state.grid = s.grid; state.turn = s.turn; state.lastMove = s.lastMove; state.castle = s.castle || cloneCastle(FRESH_CASTLE); state.ep = s.ep || null; state.playerPly = s.playerPly || 0; state.botPly = s.botPly || 0; state.gameOver = false; state.busy = false; state.selected = null; state.hintMove = null;
-  state.threatMove = null; render(); }
+  state.threatMoves = []; render(); }
     }],
     ['<circle cx="12" cy="10" r="5"/><path d="M9 18h6M10 21h4"/>', "Підказка", () => {
       const res = computeCoachArrows(state.grid, state.turn, state.seenPos);
       state.hintMove = res.good;
-      state.threatMove = res.threat;
+      state.threatMoves = res.threats || [];
       state.coachText = res.why || "У цій позиції доступних ходів немає.";
       render();
     }],
@@ -541,7 +542,7 @@ function render() {
       state.selected = null;
       const res = computeCoachArrows(state.grid, state.turn, state.seenPos);
       state.hintMove = res.good;
-      state.threatMove = res.threat;
+      state.threatMoves = res.threats || [];
       state.coachText = buildPositionReport(state.grid, state.turn) + " " + res.why;
       render();
     }]
@@ -652,5 +653,5 @@ function render() {
   syncClockDom();
   state.animateMove = false;
 }
-fetch("data/lessons.json?v=71").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
+fetch("data/lessons.json?v=72").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
 resetGame();
