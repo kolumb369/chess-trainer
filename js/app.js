@@ -41,8 +41,26 @@ function loadLesson(i) {
   state.flipped = cur.side === "b";
   state.selected = null;
   state.solved = false;
+  state.tried = [];
   state.status = intro + "Знайди сильний хід (" + cur.moves.length + " вар.)";
   render();
+}
+function describeAny(move, piece, cur) {
+  const hit = cur.moves.find((m) => m.uci === move);
+  if (hit) return { ok: true, text: hit.label + " (" + move + "): " + hit.explain };
+  if (cur.mistakes && cur.mistakes[move]) {
+    return { ok: false, text: "Помилка (" + move + "): " + cur.mistakes[move] };
+  }
+  const to = move.slice(2, 4);
+  const center = ["d4", "e4", "d5", "e5"].includes(to);
+  const edge = to[0] === "a" || to[0] === "h";
+  const kind = piece.toLowerCase();
+  let note = "Переводить фігуру на " + to + " і змінює баланс позиції.";
+  if (center) note = "Бореться за центр на полі " + to + ", але є точніші варіанти уроку.";
+  else if (kind === "p" && edge) note = "Крайній пішак на " + to + " майже не допомагає контролювати центр.";
+  else if (kind === "n" || kind === "b") note = "Виводить легку фігуру на " + to + ", готуючи подальшу гру.";
+  else if (kind === "q") note = "Ранній вихід ферзя на " + to + " ризикує потрапити під темпи суперника.";
+  return { ok: false, text: "Хід " + move + ": " + note };
 }
 function onTap(r, c) {
   if (!state.selected) {
@@ -50,20 +68,17 @@ function onTap(r, c) {
     return;
   }
   const [sr, sc] = state.selected;
+  state.selected = null;
+  if (sr === r && sc === c) { render(); return; }
   const move = coord(sr, sc) + coord(r, c);
   const cur = filtered()[state.idx];
-  const hit = cur.moves.find((m) => m.uci === move);
-  state.selected = null;
-  if (hit) {
-    state.grid[r][c] = state.grid[sr][sc];
-    state.grid[sr][sc] = "";
-    state.solved = true;
+  const info = describeAny(move, state.grid[sr][sc], cur);
+  if (info.ok && !state.tried.some((t) => t.startsWith("✓ " + move))) {
     state.score += 1;
-    state.status = "Вірно: " + hit.label + " — " + hit.explain;
-  } else {
-    const bad = cur.mistakes && cur.mistakes[move];
-    state.status = bad ? "Помилковий дебют (" + move + "): " + bad : "Хід " + move + " не в списку. Підказка: " + cur.hint;
   }
+  const tag = (info.ok ? "✓ " : "• ") + move + " — " + info.text;
+  state.tried = [tag, ...state.tried.filter((t) => !t.includes(" " + move + " "))];
+  state.status = info.text + " Позицію повернуто — спробуй ще один хід.";
   render();
 }
 function btn(text, active, fn) {
@@ -96,11 +111,13 @@ function render() {
   const board = document.createElement("div");
   board.className = "board theme-" + state.theme;
   const order = state.flipped ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
-  order.forEach((r) => order.forEach((c) => {
+  order.forEach((r, ri) => order.forEach((c, ci) => {
     const sq = document.createElement("div");
     const sel = state.selected && state.selected[0] === r && state.selected[1] === c;
     sq.className = "sq " + ((r + c) % 2 ? "dark" : "light") + (sel ? " sel" : "");
     sq.textContent = GLYPH[state.grid[r][c]] || "";
+    if (ci === 0) { const rk = document.createElement("span"); rk.className = "rk"; rk.textContent = String(8 - r); sq.appendChild(rk); }
+    if (ri === 7) { const fl = document.createElement("span"); fl.className = "fl"; fl.textContent = "abcdefgh"[c]; sq.appendChild(fl); }
     sq.onclick = () => onTap(r, c);
     board.appendChild(sq);
   }));
@@ -108,6 +125,12 @@ function render() {
   const msg = document.createElement("p");
   msg.textContent = state.status;
   root.appendChild(msg);
+  if (state.tried && state.tried.length) {
+    const log = document.createElement("ul");
+    log.className = "notes";
+    state.tried.forEach((line) => { const li = document.createElement("li"); li.textContent = line; log.appendChild(li); });
+    root.appendChild(log);
+  }
   if (state.solved) {
     const ul = document.createElement("ul");
     ul.className = "notes";
@@ -126,6 +149,6 @@ function render() {
   nav.appendChild(btn("Наступний урок", false, () => loadLesson(state.idx + 1)));
   root.appendChild(nav);
 }
-fetch("data/lessons.json?v=6")
+fetch("data/lessons.json?v=7")
   .then((r) => r.json())
   .then((list) => { state.lessons = list; loadLesson(0); });

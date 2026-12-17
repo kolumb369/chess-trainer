@@ -44,3 +44,15 @@ button {
 .theme-wood .light { background: #f0d9b5; }
 .theme-wood .dark { background: #b58863; }
 .notes { font-size: 14px; line-height: 1.4; padding-left: 18px; }
+
+.sq { position: relative; }
+.rk, .fl {
+  position: absolute;
+  font-size: 10px;
+  line-height: 1;
+  font-weight: 700;
+  opacity: 0.72;
+  pointer-events: none;
+}
+.rk { top: 2px; left: 3px; }
+.fl { bottom: 2px; right: 3px; }
