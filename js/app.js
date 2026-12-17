@@ -29,10 +29,19 @@ function loadLesson(i) {
   state.idx = (i + list.length) % list.length;
   const cur = list[state.idx];
   state.grid = parseFen(cur.fen);
+  let intro = "";
+  if (cur.opponentFirst) {
+    const u = cur.opponentFirst.uci;
+    const [fr, fc] = [8 - +u[1], "abcdefgh".indexOf(u[0])];
+    const [tr, tc] = [8 - +u[3], "abcdefgh".indexOf(u[2])];
+    state.grid[tr][tc] = state.grid[fr][fc];
+    state.grid[fr][fc] = "";
+    intro = "Білі зіграли 1. " + cur.opponentFirst.label + ". ";
+  }
   state.flipped = cur.side === "b";
   state.selected = null;
   state.solved = false;
-  state.status = "Знайди один із сильних ходів (" + cur.moves.length + " вар.)";
+  state.status = intro + "Знайди сильний хід (" + cur.moves.length + " вар.)";
   render();
 }
 function onTap(r, c) {
@@ -52,7 +61,8 @@ function onTap(r, c) {
     state.score += 1;
     state.status = "Вірно: " + hit.label + " — " + hit.explain;
   } else {
-    state.status = "Хід " + move + " не в списку. Підказка: " + cur.hint;
+    const bad = cur.mistakes && cur.mistakes[move];
+    state.status = bad ? "Помилковий дебют (" + move + "): " + bad : "Хід " + move + " не в списку. Підказка: " + cur.hint;
   }
   render();
 }
@@ -116,6 +126,6 @@ function render() {
   nav.appendChild(btn("Наступний урок", false, () => loadLesson(state.idx + 1)));
   root.appendChild(nav);
 }
-fetch("data/lessons.json?v=5")
+fetch("data/lessons.json?v=6")
   .then((r) => r.json())
   .then((list) => { state.lessons = list; loadLesson(0); });
