@@ -58,3 +58,21 @@ button {
 .fl { bottom: 2px; right: 3px; }
 
 .last { box-shadow: inset 0 0 0 3px #38b2ac; }
+
+.board { border-radius: 10px; overflow: hidden; box-shadow: 0 10px 26px rgba(0,0,0,.45); border: 4px solid #3c434d; }
+.theme-wood { border-color: #6b4423; }
+.theme-marble { border-color: #9aa4b2; }
+.theme-marble .light { background: linear-gradient(135deg, #f3f5f8, #dfe5ec); }
+.theme-marble .dark { background: linear-gradient(135deg, #7c8798, #5c6675); }
+.theme-neon { border-color: #22d3ee; box-shadow: 0 0 18px rgba(34,211,238,.35); }
+.theme-neon .light { background: #1e293b; color: #e2e8f0; }
+.theme-neon .dark { background: #0f172a; color: #38bdf8; }
+.pc { width: 84%; height: 84%; display: grid; place-items: center; pointer-events: none; }
+.pc svg { width: 82%; height: 82%; }
+.pw { fill: #fffaf0; stroke: #1a202c; stroke-width: 2.2; stroke-linejoin: round; color: #1a202c; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
+.pb { fill: #1f242d; stroke: #f1f5f9; stroke-width: 1.7; stroke-linejoin: round; color: #f8fafc; filter: drop-shadow(0 2px 2px rgba(0,0,0,.45)); }
+.pc-badge { border-radius: 50%; border: 2px solid #1a202c; background: radial-gradient(circle at 30% 30%, #fff, #cbd5e1); }
+.pb.pc-badge { border-color: #e2e8f0; background: radial-gradient(circle at 30% 30%, #475569, #0f172a); }
+.glyph { font-size: 32px; line-height: 1; pointer-events: none; }
+.gw { color: #fffdf7; text-shadow: 0 1px 0 #111, 0 -1px 0 #111, 1px 0 0 #111, -1px 0 0 #111; }
+.gb { color: #15181e; text-shadow: 0 1px 2px rgba(255,255,255,.35); }

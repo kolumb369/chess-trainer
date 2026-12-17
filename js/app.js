@@ -2,14 +2,14 @@ const GLYPH = {
   K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙",
   k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟"
 };
-const THEMES = ["classic", "blue", "wood"];
-const THEME_UA = { classic: "Зелена", blue: "Синя", wood: "Дерево" };
+const THEMES = ["classic", "blue", "wood", "marble", "neon"];
+const THEME_UA = { classic: "Зелена", blue: "Синя", wood: "Дерево", marble: "Мармур", neon: "Неон" };
 const LEVELS = ["easy", "medium", "hard"];
 const LEVEL_UA = { easy: "Новачок", medium: "Середній", hard: "Сильний" };
 const state = {
   lessons: [], sideFilter: "all",
   idx: 0, grid: [], node: null, history: [], selected: null,
-  lastMove: null, flipped: false, theme: "classic", botLevel: "medium",
+  lastMove: null, flipped: false, theme: "classic", pieceSet: "staunton", botLevel: "medium",
   varPos: -1, tried: [], status: "Завантаження...", score: 0
 };
 function filtered() {
@@ -172,7 +172,11 @@ function render() {
     state.botLevel = LEVELS[(LEVELS.indexOf(state.botLevel) + 1) % LEVELS.length];
     render();
   }));
-  top.appendChild(btn("Тема: " + THEME_UA[state.theme], false, () => {
+  top.appendChild(btn("Фігури: " + PIECE_SET_UA[state.pieceSet], false, () => {
+    state.pieceSet = PIECE_SETS[(PIECE_SETS.indexOf(state.pieceSet) + 1) % PIECE_SETS.length];
+    render();
+  }));
+  top.appendChild(btn("Дошка: " + THEME_UA[state.theme], false, () => {
     state.theme = THEMES[(THEMES.indexOf(state.theme) + 1) % THEMES.length];
     render();
   }));
@@ -188,7 +192,7 @@ function render() {
       (state.lastMove[2] === r && state.lastMove[3] === c)
     );
     sq.className = "sq " + ((r + c) % 2 ? "dark" : "light") + (sel ? " sel" : "") + (lm ? " last" : "");
-    sq.textContent = GLYPH[state.grid[r][c]] || "";
+    sq.innerHTML = renderPieceHtml(state.grid[r][c], state.pieceSet);
     if (ci === 0) { const rk = document.createElement("span"); rk.className = "rk"; rk.textContent = String(8 - r); sq.appendChild(rk); }
     if (ri === 7) { const fl = document.createElement("span"); fl.className = "fl"; fl.textContent = "abcdefgh"[c]; sq.appendChild(fl); }
     sq.onclick = () => onTap(r, c);
@@ -221,4 +225,4 @@ function render() {
     root.appendChild(ul);
   }
 }
-fetch("data/lessons.json?v=13").then((r) => r.json()).then((list) => { state.lessons = list; loadLesson(0); });
+fetch("data/lessons.json?v=14").then((r) => r.json()).then((list) => { state.lessons = list; loadLesson(0); });
