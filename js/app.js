@@ -5,7 +5,7 @@ const GLYPH = {
 const THEMES = ["classic", "blue", "wood"];
 const THEME_UA = { classic: "Зелена", blue: "Синя", wood: "Дерево" };
 const state = {
-  lessons: [], books: [], showBooks: false, sideFilter: "all",
+  lessons: [], sideFilter: "all",
   idx: 0, grid: [], node: null, history: [], selected: null,
   lastMove: null, flipped: false, theme: "classic",
   varPos: -1, tried: [], status: "Завантаження...", score: 0
@@ -134,9 +134,6 @@ function render() {
   top.appendChild(btn("Перевернути", state.flipped, () => {
     state.flipped = !state.flipped; render();
   }));
-  top.appendChild(btn("Книги (" + state.books.length + ")", state.showBooks, () => {
-    state.showBooks = !state.showBooks; render();
-  }));
   top.appendChild(btn("Тема: " + THEME_UA[state.theme], false, () => {
     state.theme = THEMES[(THEMES.indexOf(state.theme) + 1) % THEMES.length];
     render();
@@ -144,7 +141,7 @@ function render() {
   root.appendChild(top);
   const board = document.createElement("div");
   board.className = "board theme-" + state.theme;
-  const order = state.flipped ? [7, 6, 5, 4, 3, 2, 1, 0] :;
+  const order = state.flipped ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
   order.forEach((r, ri) => order.forEach((c, ci) => {
     const sq = document.createElement("div");
     const sel = state.selected && state.selected[0] === r && state.selected[1] === c;
@@ -186,5 +183,4 @@ function render() {
     root.appendChild(ul);
   }
 }
-fetch("data/lessons.json?v=10").then((r) => r.json()).then((list) => { state.lessons = list; loadLesson(0); });
-fetch("data/books.json?v=10").then((r) => r.json()).then((b) => { state.books = b; render(); });
+fetch("data/lessons.json?v=11").then((r) => r.json()).then((list) => { state.lessons = list; loadLesson(0); });
