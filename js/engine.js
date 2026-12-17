@@ -538,16 +538,16 @@ function findSeriousThreats(g, side) {
     } else if (tgt && white(tgt) === isW) {
       const av = ENG_VAL[att.toLowerCase()];
       const tv = ENG_VAL[tgt.toLowerCase()];
-      const def = attackersOfSquare(g, tr, tc, side).length > 0;
-      if (!def && tv >= 100) {
-        sev = tv + 120;
+      const canRecap = validMoves(ng, side).some((rm) => rm[2] === tr && rm[3] === tc);
+      if (!canRecap && tv >= 100) {
+        sev = 260 + tv;
         reason = `б’є незахищену фігуру (${MAT_NAME[tgt.toLowerCase()]})`;
       } else if (tv > av) {
-        sev = (tv - av) + 150;
+        sev = 240 + (tv - av);
         reason = `вигідний удар по ${MAT_NAME[tgt.toLowerCase()]}`;
       }
     } else if (givesChk) {
-      sev = 220;
+      sev = 210;
       reason = "дає шах королю";
     }
     if (sev > 0) {
@@ -555,5 +555,5 @@ function findSeriousThreats(g, side) {
       scored.push({ m, sev, text: `${MAT_NAME[att.toLowerCase()]} ${sqName(sr, sc)}→${sqName(tr, tc)} (${reason})` });
     }
   }
-  return scored.sort((a, b) => b.sev - a.sev).slice(0, 3);
+  return scored.sort((a, b) => b.sev - a.sev).slice(0, 4);
 }
