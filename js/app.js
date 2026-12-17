@@ -14,10 +14,10 @@ const THEMES = ["classic", "oak", "diamond"];
 const THEME_UA = { classic: "Класика", oak: "Дуб", diamond: "Алмаз" };
 const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
 const state = {
-  version: "v21", seenPos: {}, mode: "bot", level: "medium", theme: "classic",
+  version: "v22", seenPos: {}, mode: "bot", level: "medium", theme: "classic",
   flipped: false, grid: [], turn: "w", selected: null,
   lastMove: null, history: [], lessons: [], lessonIdx: 0,
-  status: "Версія v21: твій хід (білі)"
+  status: "Версія v22: твій хід (білі)"
 };
 const inside = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
 const white = (p) => p !== "" && p === p.toUpperCase();
@@ -214,5 +214,5 @@ function render() {
   bot.appendChild(mkBtn("Заново", false, resetGame));
   root.appendChild(bot);
 }
-fetch("data/lessons.json?v=21").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
+fetch("data/lessons.json?v=22").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
 resetGame();
