@@ -68,7 +68,7 @@ Object.assign(SVG_3D, {
 function pieceSvgHtml(code) {
   const w = code === code.toUpperCase();
   const key = (w ? "w" : "b") + code.toUpperCase();
-  return `<img class="pc3d pc-img" src="assets/pieces/${key}.png?v=66" alt="">`;
+  return `<img class="pc3d pc-img" src="assets/pieces/${key}.png?v=67" alt="">`;
 }
 function pieceSvgFallback(code) {
   const w = code === code.toUpperCase();
