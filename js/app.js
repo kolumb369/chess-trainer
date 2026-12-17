@@ -278,14 +278,17 @@ function renderMenuOrSettings(root) {
   card.className = "menu-card" + (state.screen === "menu" ? " menu-bg" : "");
   if (state.screen === "menu") {
     const avHtml = curAv.id === "sage"
-      ? `<img src="assets/avatar-main.png?v=40" alt="">`
+      ? `<img src="assets/avatar-main.png?v=41" alt="">`
       : curAv.icon;
-    card.innerHTML = `<img class="menu-bg-img" src="assets/menu-bg.png?v=40" alt=""><div class="avatar-ring">${avHtml}</div><h2 class="menu-title">Шаховий Тренер</h2><p class="menu-sub">${state.cfg.nickname || "Гравець"} · ${state.cfg.points || 0} очок</p>`;
+    card.innerHTML = `<img class="menu-bg-img" src="assets/menu-bg.png?v=41" alt=""><div class="menu-head"><div class="avatar-ring">${avHtml}</div><h2 class="menu-title">Шаховий Тренер</h2><p class="menu-sub">${state.cfg.nickname || "Гравець"} · ${state.cfg.points || 0} очок</p></div>`;
+    const acts = document.createElement("div");
+    acts.className = "menu-actions";
     const play = mkBtn("Грати", true, () => { state.screen = "game"; render(); });
     play.className = "menu-btn-main";
-    card.appendChild(play);
-    card.appendChild(mkBtn("Налаштування", false, () => { state.screen = "settings"; render(); }));
-    card.appendChild(mkBtn("Рейтинг", false, () => { state.screen = "rating"; render(); }));
+    acts.appendChild(play);
+    acts.appendChild(mkBtn("Налаштування", false, () => { state.screen = "settings"; render(); }));
+    acts.appendChild(mkBtn("Рейтинг", false, () => { state.screen = "rating"; render(); }));
+    card.appendChild(acts);
   } else if (state.screen === "rating") {
     card.innerHTML = `<h2 class="menu-title">Рейтинг гравців</h2><p class="menu-sub">Більше очок відкриють нові аватарки; у Premium — своє фото й усі дошки</p>`;
     const rows = [...BASE_RATING, { name: state.cfg.nickname || "Гравець", pts: state.cfg.points || 0 }]
@@ -434,5 +437,5 @@ function render() {
   root.appendChild(coach);
   state.animateMove = false;
 }
-fetch("data/lessons.json?v=40").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
+fetch("data/lessons.json?v=41").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
 resetGame();
