@@ -14,10 +14,10 @@ const THEMES = ["classic", "oak", "diamond"];
 const THEME_UA = { classic: "Класика", oak: "Дуб", diamond: "Алмаз" };
 const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
 const state = {
-  version: "v22", seenPos: {}, mode: "bot", level: "medium", theme: "classic",
+  version: "v23", seenPos: {}, mode: "bot", level: "medium", theme: "classic",
   flipped: false, grid: [], turn: "w", selected: null,
-  lastMove: null, history: [], lessons: [], lessonIdx: 0,
-  status: "Версія v22: твій хід (білі)"
+  lastMove: null, hintMove: null, coachText: "Натисни «Підказка» у будь-який момент партії — отримаєш хід і розбір позиції.", history: [], lessons: [], lessonIdx: 0,
+  status: "Версія v23: твій хід (білі)"
 };
 const inside = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
 const white = (p) => p !== "" && p === p.toUpperCase();
@@ -118,6 +118,8 @@ function resetGame() {
   state.turn = "w";
   state.selected = null;
   state.lastMove = null;
+  state.hintMove = null;
+  state.coachText = "Початок партії: контролюй центр, виводь коней і слонів та бережи короля.";
   state.history = [];
   state.seenPos = {};
   const les = state.lessons[state.lessonIdx];
@@ -143,6 +145,8 @@ function onTap(r, c) {
   state.seenPos[pk] = (state.seenPos[pk] || 0) + 1;
   const mv = sqName(sr, sc) + sqName(r, c);
   state.lastMove = [sr, sc, r, c];
+  state.hintMove = null;
+  state.coachText = explainMoveForCoach(state.history[state.history.length - 1].grid, w ? "w" : "b", [sr, sc, r, c]);
   if (state.mode === "solo") {
     state.turn = w ? "b" : "w";
     state.status = "Хід " + mv + " | далі " + (state.turn === "w" ? "білі" : "чорні");
@@ -191,7 +195,8 @@ function render() {
     const sel = state.selected && state.selected[0] === r && state.selected[1] === c;
     const dot = dots.some((m) => m[2] === r && m[3] === c);
     const lm = state.lastMove && ((state.lastMove[0] === r && state.lastMove[1] === c) || (state.lastMove[2] === r && state.lastMove[3] === c));
-    sq.className = "sq " + ((r + c) % 2 ? "dark" : "light") + (sel ? " sel" : "") + (dot ? " dot" : "") + (lm ? " last" : "");
+    const hm = state.hintMove && ((state.hintMove[0] === r && state.hintMove[1] === c) || (state.hintMove[2] === r && state.hintMove[3] === c));
+    sq.className = "sq " + ((r + c) % 2 ? "dark" : "light") + (sel ? " sel" : "") + (dot ? " dot" : "") + (lm ? " last" : "") + (hm ? " hint-sq" : "");
     sq.textContent = GLYPH[state.grid[r][c]] || "";
     if (ci === 0) { const rk = document.createElement("span"); rk.className = "rk"; rk.textContent = String(8 - r); sq.appendChild(rk); }
     if (ri === 7) { const fl = document.createElement("span"); fl.className = "fl"; fl.textContent = "abcdefgh"[c]; sq.appendChild(fl); }
@@ -206,13 +211,21 @@ function render() {
     if (s) { state.grid = s.grid; state.turn = s.turn; state.lastMove = s.lastMove; state.selected = null; render(); }
   }));
   bot.appendChild(mkBtn("Повернути", state.flipped, () => { state.flipped = !state.flipped; render(); }));
-  bot.appendChild(mkBtn("Підказка", false, () => {
-    const les = state.lessons[state.lessonIdx];
-    state.status = les ? "Книга: " + les.hint : "Грай через центр (e4, d4, Nf3, c4).";
+  bot.appendChild(mkBtn("Підказка", Boolean(state.hintMove), () => {
+    const best = chooseBestEngineMove(state.grid, state.turn, "hard", state.seenPos);
+    if (!best) { state.coachText = "У цій позиції доступних ходів немає."; render(); return; }
+    state.hintMove = best;
+    const tip = explainMoveForCoach(state.grid, state.turn, best);
+    state.coachText = "Рекомендація тренера: " + tip;
+    state.status = "Підсвічено найкращий хід: " + sqName(best[0], best[1]) + "→" + sqName(best[2], best[3]);
     render();
   }));
   bot.appendChild(mkBtn("Заново", false, resetGame));
   root.appendChild(bot);
+  const coach = document.createElement("div");
+  coach.className = "coach-box";
+  coach.textContent = state.coachText;
+  root.appendChild(coach);
 }
-fetch("data/lessons.json?v=22").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
+fetch("data/lessons.json?v=23").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
 resetGame();

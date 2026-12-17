@@ -42,11 +42,11 @@ button.active { background: #d69e2e; color: #111417; border-color: #f6e05e; }
 }
 .theme-oak {
   border-color: #6b4226;
-  background-image: url("../assets/board-oak.png?v=22");
+  background-image: url("../assets/board-oak.png?v=23");
 }
 .theme-diamond {
   border-color: #c7d2fe;
-  background-image: url("../assets/board-diamond.png?v=22");
+  background-image: url("../assets/board-diamond.png?v=23");
 }
 .sq {
   aspect-ratio: 1;
@@ -75,3 +75,28 @@ button.active { background: #d69e2e; color: #111417; border-color: #f6e05e; }
 .rk, .fl { position: absolute; font-size: 9px; font-weight: 700; opacity: .72; }
 .rk { top: 2px; left: 3px; }
 .fl { bottom: 2px; right: 3px; }
+
+.hud {
+  background: linear-gradient(180deg, #212834, #181d26);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
+  transition: border-color .2s ease;
+}
+button {
+  transition: transform .12s ease, background .18s ease, border-color .18s ease;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .25);
+}
+button:active { transform: scale(0.96); }
+.sq { transition: background .16s ease, box-shadow .16s ease; }
+.hint-sq {
+  box-shadow: inset 0 0 0 4px #22c55e;
+  background-color: rgba(34, 197, 94, 0.25);
+}
+.coach-box {
+  background: #17212b;
+  border-left: 3px solid #22c55e;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #dbeafe;
+}

@@ -135,3 +135,37 @@ function chooseBestEngineMove(g, side, level, seenPos) {
   const pool = scored.filter((x) => scored[0].val - x.val <= spread);
   return pool[Math.floor(Math.random() * pool.length)].m;
 }
+function explainMoveForCoach(g, side, m) {
+  const [sr, sc, tr, tc] = m;
+  const piece = g[sr][sc];
+  const cap = g[tr][tc];
+  const k = piece.toLowerCase();
+  const names = { p: "пішак", n: "кінь", b: "слон", r: "тура", q: "ферзь", k: "король" };
+  const from = sqName(sr, sc), to = sqName(tr, tc);
+  const ng = copyG(g);
+  stepPiece(ng, m);
+  const opp = side === "w" ? "b" : "w";
+  const parts = [`Хід ${names[k]} ${from}→${to}.`];
+  if (cap) {
+    const diff = ENG_VAL[cap.toLowerCase()] - ENG_VAL[k];
+    parts.push(diff > 0
+      ? `Вигідне взяття: забираєш ${names[cap.toLowerCase()]} із перевагою за матеріалом.`
+      : `Розмін на ${to}: спрощує позицію й прибирає активну фігуру суперника.`);
+  }
+  if (kingInCheck(ng, opp)) {
+    parts.push("Дає шах і змушує суперника витратити темп на захист короля.");
+  }
+  if (Math.abs(tr - 3.5) + Math.abs(tc - 3.5) <= 2) {
+    parts.push("Підсилює контроль центру та відкриває простір для маневрів.");
+  } else if ((k === "n" || k === "b") && (sr === 0 || sr === 7)) {
+    parts.push("Вводить легку фігуру в гру — важливий принцип розвитку.");
+  }
+  const oppBest = validMoves(ng, opp).some((om) => {
+    const t = ng[om[2]][om[3]];
+    return t && white(t) === (side === "w") && ENG_VAL[t.toLowerCase()] >= 320;
+  });
+  parts.push(oppBest
+    ? "Увага: перевір, чи не лишається твоя фігура під нападом."
+    : "Позиція лишається надійною без прямих тактичних втрат.");
+  return parts.join(" ");
+}
