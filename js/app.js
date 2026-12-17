@@ -1,3 +1,34 @@
+const WORLD_TIERS = [
+  { name: "Історичний пік (Магнус Карлсен, 2014)", pts: 2882, tag: "Рекорд FIDE" },
+  { name: "Поріг гросмейстера (GM)", pts: 2500, tag: "Титул FIDE" },
+  { name: "Поріг міжнародного майстра (IM)", pts: 2400, tag: "Титул FIDE" },
+  { name: "Поріг майстра FIDE (FM)", pts: 2300, tag: "Титул FIDE" },
+  { name: "Поріг кандидата в майстри (CM)", pts: 2200, tag: "Титул FIDE" },
+  { name: "Клубний гравець", pts: 1400, tag: "Орієнтир" },
+  { name: "Базовий старт Mateus Chess", pts: 500, tag: "Старт" }
+];
+function calcEloDelta(myElo, oppElo, score, k = 32) {
+  const expected = 1 / (1 + Math.pow(10, (oppElo - myElo) / 400));
+  return Math.round(k * (score - expected));
+}
+function currentOppElo() {
+  return state.level === "easy" ? 400 : state.level === "hard" ? 1100 : 600;
+}
+function recordMatchResult(score, resName) {
+  if (state.mode === "solo" || state.ratedDone) return "";
+  state.ratedDone = true;
+  const myElo = 500 + (state.cfg.points || 0);
+  const oppElo = currentOppElo();
+  const delta = calcEloDelta(myElo, oppElo, score, 32);
+  const nextPts = Math.max(-400, (state.cfg.points || 0) + delta);
+  state.cfg.points = nextPts;
+  const hist = Array.isArray(state.cfg.eloLog) ? state.cfg.eloLog : [];
+  const sign = delta >= 0 ? "+" + delta : String(delta);
+  hist.unshift(`${resName} vs ${LEVEL_UA[state.level]} (${oppElo}): ${sign} → ${500 + nextPts} Elo`);
+  state.cfg.eloLog = hist.slice(0, 6);
+  saveCfg(state.cfg);
+  return `Рейтинг: ${sign} Elo (тепер ${500 + nextPts}).`;
+}
 function buildArrowsSvg(good, threats, flipped) {
   const pt = (r, c) => [(flipped ? 7 - c : c) * 12.5 + 6.25, (flipped ? 7 - r : r) * 12.5 + 6.25];
   const line = (m, col) => {
@@ -118,7 +149,7 @@ const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
 const state = {
   version: "v34", screen: "menu", prevScreen: "menu", cfg: loadCfg(), seenPos: {}, mode: "bot", level: "medium", theme: "classic", botOpening: "free", chosenColor: "w", playerSide: "w", botPly: 0, playerPly: 0, busy: false, castle: cloneCastle(FRESH_CASTLE), ep: null,
   flipped: false, grid: [], turn: "w", selected: null,
-  lastMove: null, gameOver: false, clockW: 600, clockB: 600, lastTickMs: Date.now(), animateMove: false, lastActionKey: "", hintMove: null, threatMoves: [], coachText: "Натисни «Підказка» у будь-який момент партії — отримаєш хід і розбір позиції.", history: [], lessons: [], lessonIdx: 0,
+  lastMove: null, gameOver: false, ratedDone: false, clockW: 600, clockB: 600, lastTickMs: Date.now(), animateMove: false, lastActionKey: "", hintMove: null, threatMoves: [], coachText: "Натисни «Підказка» у будь-який момент партії — отримаєш хід і розбір позиції.", history: [], lessons: [], lessonIdx: 0,
   status: "Версія v34: твій хід (білі)"
 };
 const inside = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
@@ -225,6 +256,7 @@ function resetGame() {
   state.selected = null;
   state.lastMove = null;
   state.gameOver = false;
+  state.ratedDone = false;
   state.clockW = 600;
   state.clockB = 600;
   state.lastTickMs = Date.now();
@@ -323,6 +355,9 @@ function onTap(r, c) {
       state.coachText = repInfo.status === "ok" ? state.coachText.split(" Король ")[0] + " " + posTxt : posTxt;
       if (repInfo.status === "checkmate" || repInfo.status === "stalemate") {
         state.gameOver = true;
+        const sc = repInfo.status === "stalemate" ? 0.5 : (state.turn === state.playerSide ? 0 : 1);
+        const rTxt = recordMatchResult(sc, sc === 1 ? "Перемога" : sc === 0 ? "Поразка" : "Пат");
+        if (rTxt) state.coachText = rTxt + " " + state.coachText;
         state.status = (repInfo.status === "checkmate" ? "МАТ! " : "ПАТ! ") + "Ти: " + mv + (rep ? " | Бот: " + rep : "");
       } else {
         state.status = (repInfo.status === "check" ? "ШАХ! " : "") + "Ти: " + mv + (rep ? " | Бот: " + rep : "");
@@ -357,9 +392,9 @@ function renderMenuOrSettings(root) {
   const curAv = AVATARS.find((a) => a.id === state.cfg.avatar) || AVATARS[0];
   card.className = "menu-card" + (state.screen === "menu" ? " menu-bg" : " sub-gold");
   if (state.screen === "menu") {
-    const avHtml = `<img src="assets/avatar-main.png?v=76" alt="">`;
+    const avHtml = `<img src="assets/avatar-main.png?v=77" alt="">`;
     const crown = `<svg class="mateus-crown" viewBox="0 0 36 20"><path fill="#e8c97a" d="M3 16L1 5l9 5 8-8 8 8 9-5-2 11z"/></svg>`;
-    card.innerHTML = `<img class="menu-bg-img" src="assets/menu-bg.png?v=76" alt=""><div class="mateus-brand"><div class="mateus-avatar">${avHtml}</div>${crown}<h2 class="menu-title">Mateus Chess</h2><p class="menu-sub">THINK. PLAN. WIN.</p><div class="mateus-rule">◆</div></div>`;
+    card.innerHTML = `<img class="menu-bg-img" src="assets/menu-bg.png?v=77" alt=""><div class="mateus-brand"><div class="mateus-avatar">${avHtml}</div>${crown}<h2 class="menu-title">Mateus Chess</h2><p class="menu-sub">THINK. PLAN. WIN.</p><div class="mateus-rule">◆</div></div>`;
     const list = document.createElement("div");
     list.className = "mateus-list";
     const items = [
@@ -380,13 +415,31 @@ function renderMenuOrSettings(root) {
     });
     card.appendChild(list);
   } else if (state.screen === "rating") {
-    card.innerHTML = `<h2 class="menu-title">Рейтинг</h2><p class="menu-sub">Більше очок відкриють нові аватарки; у Premium — своє фото й усі дошки</p>`;
-    const rows = [...BASE_RATING, { name: state.cfg.nickname || "Гравець", pts: state.cfg.points || 0 }]
-      .sort((a, b) => b.pts - a.pts);
+    const myElo = 500 + (state.cfg.points || 0);
+    const oppElo = currentOppElo();
+    const dWin = calcEloDelta(myElo, oppElo, 1, 32);
+    const dDraw = calcEloDelta(myElo, oppElo, 0.5, 32);
+    const dLoss = calcEloDelta(myElo, oppElo, 0, 32);
+    card.innerHTML = `<h2 class="menu-title">Світовий рейтинг Elo</h2><p class="menu-sub">Твій рейтинг: ${myElo} Elo · K = 32</p>`;
+    const prevBox = document.createElement("div");
+    prevBox.className = "lb-row";
+    prevBox.textContent = `Проти ${LEVEL_UA[state.level]} (${oppElo}): перемога +${dWin} | нічия ${dDraw >= 0 ? "+" + dDraw : dDraw} | поразка ${dLoss}`;
+    card.appendChild(prevBox);
+    const rows = [
+      ...WORLD_TIERS,
+      { name: (state.cfg.nickname || "Ви") + " (ви)", pts: myElo, tag: "Гравець" }
+    ].sort((a, b) => b.pts - a.pts);
     rows.forEach((r, idx) => {
       const div = document.createElement("div");
       div.className = "lb-row";
-      div.textContent = `${idx + 1}. ${r.name} — ${r.pts} очок`;
+      div.textContent = `${idx + 1}. ${r.name} — ${r.pts} Elo`;
+      card.appendChild(div);
+    });
+    const log = Array.isArray(state.cfg.eloLog) ? state.cfg.eloLog : [];
+    log.forEach((line) => {
+      const div = document.createElement("div");
+      div.className = "lb-row";
+      div.textContent = line;
       card.appendChild(div);
     });
     const back = mkBtn("Назад у меню", true, () => { state.screen = "menu"; render(); });
@@ -532,8 +585,8 @@ function render() {
   const acts = document.createElement("div");
   acts.className = "act-row";
   const aDefs = [
-    ['<path d="M5 4v16M5 5h11l-2 4 2 4H5"/>', "Здатися", () => { state.gameOver = true; state.status = "Партію завершено (здача)"; state.coachText = "Натисни ☰ → Заново, щоб почати нову партію."; render(); }],
-    ['<path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/>', "Нічия", () => { state.gameOver = true; state.status = "Зафіксовано нічию"; state.coachText = "Нічия за згодою. Обери новий дебют або почни заново в ☰."; render(); }],
+    ['<path d="M5 4v16M5 5h11l-2 4 2 4H5"/>', "Здатися", () => { state.gameOver = true; const rTxt = recordMatchResult(0, "Здача"); state.status = "Поразка (здача)"; state.coachText = (rTxt ? rTxt + " " : "") + "Натисни ☰ → Заново, щоб зіграти ще."; render(); }],
+    ['<path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/>', "Нічия", () => { state.gameOver = true; const rTxt = recordMatchResult(0.5, "Нічия"); state.status = "Нічия"; state.coachText = (rTxt ? rTxt + " " : "") + "Обери новий дебют або почни заново в ☰."; render(); }],
     ['<path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/>', "Повернути", () => {
       const s = state.history.pop();
       if (s) { state.grid = s.grid; state.turn = s.turn; state.lastMove = s.lastMove; state.castle = s.castle || cloneCastle(FRESH_CASTLE); state.ep = s.ep || null; state.playerPly = s.playerPly || 0; state.botPly = s.botPly || 0; state.gameOver = false; state.busy = false; state.selected = null; state.hintMove = null;
@@ -662,5 +715,5 @@ function render() {
   syncClockDom();
   state.animateMove = false;
 }
-fetch("data/lessons.json?v=76").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
+fetch("data/lessons.json?v=77").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
 resetGame();
