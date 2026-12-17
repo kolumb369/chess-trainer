@@ -282,3 +282,67 @@ body.gfx-low *, body.gfx-low *::before, body.gfx-low *::after {
 }
 .menu-actions button { padding: 8px 12px; font-size: 13px; border-radius: 9px; }
 .menu-actions .menu-btn-main { padding: 9px 12px; font-size: 14px; }
+
+.mateus-brand {
+  margin-left: 22px;
+  margin-top: 26px;
+}
+.mateus-crown {
+  width: 34px;
+  height: 20px;
+  display: block;
+  margin-left: 44px;
+  margin-bottom: -4px;
+  filter: drop-shadow(0 2px 6px rgba(212, 175, 55, .65));
+}
+.mateus-brand .menu-title {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 700;
+  background: linear-gradient(180deg, #fff3c4 0%, #d4af37 58%, #8f6b1e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, .95));
+}
+.mateus-rule {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 196px;
+  margin-top: 5px;
+  color: #d4af37;
+  font-size: 8px;
+}
+.mateus-rule::before, .mateus-rule::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #d4af37, transparent);
+}
+.mateus-list {
+  margin-left: 20px;
+  margin-top: 18px;
+  margin-bottom: auto;
+  width: min(74vw, 258px);
+  gap: 0;
+}
+.mateus-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 24px 10px 12px;
+  background: linear-gradient(90deg, rgba(20, 15, 10, .88), rgba(14, 10, 7, .48) 85%, transparent);
+  border: 0;
+  border-top: 1px solid rgba(212, 175, 55, .36);
+  border-bottom: 1px solid rgba(212, 175, 55, .24);
+  clip-path: polygon(0 0, 93% 0, 100% 50%, 93% 100%, 0 100%);
+  box-shadow: none;
+}
+.mateus-item.active {
+  background: linear-gradient(90deg, rgba(132, 18, 18, .94), rgba(62, 10, 10, .82) 86%, rgba(212, 175, 55, .35));
+  outline: 1px solid #f3d58d;
+  outline-offset: -1px;
+}
+.m-ico { width: 18px; height: 18px; flex: 0 0 18px; fill: #e8c97a; }
+.m-arrow { margin-left: auto; color: #f3d58d; font-size: 11px; }
