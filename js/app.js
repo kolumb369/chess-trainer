@@ -101,13 +101,25 @@ function onTap(r, c) {
     render();
     return;
   }
+  state.history.push({
+    grid: state.grid.map((row) => row.slice()),
+    node: state.node,
+    lastMove: state.lastMove
+  });
+  state.lastMove = applyUci(state.grid, move);
+  state.node = {};
   const hit = (cur.moves || []).find((m) => m.uci === move);
   const bad = cur.mistakes && cur.mistakes[move];
-  const msg = hit
+  let msg = hit
     ? hit.label + " (" + move + "): " + hit.explain
     : bad
       ? "Помилка (" + move + "): " + bad
-      : "Хід " + move + " поза цією гілкою. Натисни «Показати варіанти».";
+      : "Твій хід " + move + ".";
+  const bot = pickBotReply(state.grid, cur.side === "b");
+  if (bot) {
+    state.lastMove = applyUci(state.grid, bot.uci);
+    msg += " | Бот (" + bot.uci + "): " + bot.explain;
+  }
   state.tried = [msg, ...state.tried.slice(0, 5)];
   state.status = msg;
   render();
@@ -183,4 +195,4 @@ function render() {
     root.appendChild(ul);
   }
 }
-fetch("data/lessons.json?v=11").then((r) => r.json()).then((list) => { state.lessons = list; loadLesson(0); });
+fetch("data/lessons.json?v=12").then((r) => r.json()).then((list) => { state.lessons = list; loadLesson(0); });
