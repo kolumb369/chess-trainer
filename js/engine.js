@@ -438,3 +438,57 @@ function buildPositionReport(g, side) {
   }
   return notes.length ? notes.join(" ") : `Король на ${info.kingSq} не під шахом, прямих загроз мату немає.`;
 }
+Object.assign(BOT_OPENINGS, {
+  french: {
+    name: "Французький",
+    side: "b",
+    whiteFirst: "e2e4",
+    seq: [
+      { uci: "e7e6", note: "Французький захист: готує надійний підрив d5." },
+      { uci: "d7d5", note: "Французький захист: атакує пішака e4 і фіксує центр." },
+      { uci: "c7c5", note: "Французький захист: тисне на базу пішакового ланцюга d4." },
+      { uci: "b8c6", note: "Французький захист: підсилює тиск на центр d4." }
+    ]
+  },
+  slav: {
+    name: "Слов'янський",
+    side: "b",
+    whiteFirst: "d2d4",
+    seq: [
+      { uci: "d7d5", note: "Слов'янський захист: одразу блокує центр на d5." },
+      { uci: "c7c6", note: "Слов'янський захист: укріплює d5 і лишає слона c8 відкритим." },
+      { uci: "g8f6", note: "Слов'янський захист: розвиває коня й контролює поле e4." },
+      { uci: "c8f5", note: "Слов'янський захист: виводить слона за межі пішакового ланцюга." }
+    ]
+  },
+  kid: {
+    name: "Староіндійський",
+    side: "b",
+    whiteFirst: "d2d4",
+    seq: [
+      { uci: "g8f6", note: "Староіндійський захист: гнучкий контроль полів e4 та d5." },
+      { uci: "g7g6", note: "Староіндійський захист: готує фіанкето слона на g7." },
+      { uci: "f8g7", note: "Староіндійський захист: слон тисне по великій діагоналі h8–a1." },
+      { uci: "d7d6", note: "Староіндійський захист: готує контрудар e5 або c5." }
+    ]
+  },
+  modern: {
+    name: "Сучасний",
+    side: "b",
+    whiteFirst: "e2e4",
+    seq: [
+      { uci: "g7g6", note: "Сучасний захист: віддає центр на старті під майбутній підрив." },
+      { uci: "f8g7", note: "Сучасний захист: слон на g7 одразу тисне на центр d4." },
+      { uci: "d7d6", note: "Сучасний захист: прикриває e5 і готує маневри фігур." },
+      { uci: "b8d7", note: "Сучасний захист: гнучко підтримує просування e5 чи c5." }
+    ]
+  }
+});
+
+function pickBlackOpeningMove(g, openingKey, blackPly) {
+  const op = BOT_OPENINGS[openingKey];
+  if (!op || op.side !== "b" || !op.seq[blackPly]) return null;
+  const item = op.seq[blackPly];
+  const hit = validMoves(g, "b").find((m) => sqName(m[0], m[1]) + sqName(m[2], m[3]) === item.uci);
+  return hit ? { move: hit, note: item.note } : null;
+}
