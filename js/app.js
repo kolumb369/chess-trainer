@@ -22,12 +22,42 @@ function recordMatchResult(score, resName) {
   const delta = calcEloDelta(myElo, oppElo, score, 32);
   const nextPts = Math.max(-400, (state.cfg.points || 0) + delta);
   state.cfg.points = nextPts;
-  const hist = Array.isArray(state.cfg.eloLog) ? state.cfg.eloLog : [];
+  const st = state.cfg.stats || { wins: 0, draws: 0, losses: 0 };
+  if (score === 1) st.wins += 1;
+  else if (score === 0.5) st.draws += 1;
+  else st.losses += 1;
+  state.cfg.stats = st;
   const sign = delta >= 0 ? "+" + delta : String(delta);
-  hist.unshift(`${resName} vs ${LEVEL_UA[state.level]} (${oppElo}): ${sign} → ${500 + nextPts} Elo`);
-  state.cfg.eloLog = hist.slice(0, 6);
+  const games = Array.isArray(state.cfg.games) ? state.cfg.games : [];
+  games.unshift({
+    res: resName,
+    opp: LEVEL_UA[state.level],
+    oppElo,
+    delta: sign,
+    eloAfter: 500 + nextPts,
+    side: state.playerSide,
+    moves: (state.matchMoves || []).slice()
+  });
+  state.cfg.games = games.slice(0, 12);
   saveCfg(state.cfg);
-  return `Рейтинг: ${sign} Elo (тепер ${500 + nextPts}).`;
+  return `${resName}: ${sign} Elo (${500 + nextPts}).`;
+}
+function openGameReview(gameObj, ply) {
+  const g = startGrid();
+  const meta = { castle: cloneCastle(FRESH_CASTLE), ep: null };
+  const clamped = Math.max(0, Math.min(ply, gameObj.moves.length));
+  let last = null;
+  for (let i = 0; i < clamped; i++) {
+    stepPiece(g, gameObj.moves[i], meta);
+    last = gameObj.moves[i];
+  }
+  state.reviewGame = gameObj;
+  state.reviewPly = clamped;
+  state.grid = g;
+  state.lastMove = last;
+  state.flipped = gameObj.side === "b";
+  state.screen = "review";
+  render();
 }
 function buildArrowsSvg(good, threats, flipped) {
   const pt = (r, c) => [(flipped ? 7 - c : c) * 12.5 + 6.25, (flipped ? 7 - r : r) * 12.5 + 6.25];
@@ -149,7 +179,7 @@ const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
 const state = {
   version: "v34", screen: "menu", prevScreen: "menu", cfg: loadCfg(), seenPos: {}, mode: "bot", level: "medium", theme: "classic", botOpening: "free", chosenColor: "w", playerSide: "w", botPly: 0, playerPly: 0, busy: false, castle: cloneCastle(FRESH_CASTLE), ep: null,
   flipped: false, grid: [], turn: "w", selected: null,
-  lastMove: null, gameOver: false, ratedDone: false, clockW: 600, clockB: 600, lastTickMs: Date.now(), animateMove: false, lastActionKey: "", hintMove: null, threatMoves: [], coachText: "Натисни «Підказка» у будь-який момент партії — отримаєш хід і розбір позиції.", history: [], lessons: [], lessonIdx: 0,
+  lastMove: null, gameOver: false, ratedDone: false, matchMoves: [], reviewGame: null, reviewPly: 0, clockW: 600, clockB: 600, lastTickMs: Date.now(), animateMove: false, lastActionKey: "", hintMove: null, threatMoves: [], coachText: "Натисни «Підказка» у будь-який момент партії — отримаєш хід і розбір позиції.", history: [], lessons: [], lessonIdx: 0,
   status: "Версія v34: твій хід (білі)"
 };
 const inside = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
@@ -241,6 +271,7 @@ function botMove(side) {
   const best = book ? book.move : chooseBestEngineMove(state.grid, side, state.level, state.seenPos);
   if (!best) return null;
   stepPiece(state.grid, best, state);
+  if (Array.isArray(state.matchMoves)) state.matchMoves.push(best);
   state.botPly += 1;
   const k = posKey(state.grid, side === "w" ? "b" : "w");
   state.seenPos[k] = (state.seenPos[k] || 0) + 1;
@@ -257,6 +288,9 @@ function resetGame() {
   state.lastMove = null;
   state.gameOver = false;
   state.ratedDone = false;
+  state.matchMoves = [];
+  state.reviewGame = null;
+  state.reviewPly = 0;
   state.clockW = 600;
   state.clockB = 600;
   state.lastTickMs = Date.now();
@@ -323,6 +357,7 @@ function onTap(r, c) {
   state.history.push({ grid: copyG(state.grid), turn: state.turn, lastMove: state.lastMove, castle: cloneCastle(state.castle), ep: state.ep, playerPly: state.playerPly, botPly: state.botPly });
   const wasCap = Boolean(state.grid[r][c]);
   stepPiece(state.grid, [sr, sc, r, c], state);
+  if (Array.isArray(state.matchMoves)) state.matchMoves.push([sr, sc, r, c]);
   playMoveTone(wasCap);
   const pk = posKey(state.grid, w ? "b" : "w");
   state.seenPos[pk] = (state.seenPos[pk] || 0) + 1;
@@ -392,9 +427,9 @@ function renderMenuOrSettings(root) {
   const curAv = AVATARS.find((a) => a.id === state.cfg.avatar) || AVATARS[0];
   card.className = "menu-card" + (state.screen === "menu" ? " menu-bg" : " sub-gold");
   if (state.screen === "menu") {
-    const avHtml = `<img src="assets/avatar-main.png?v=77" alt="">`;
+    const avHtml = `<img src="assets/avatar-main.png?v=78" alt="">`;
     const crown = `<svg class="mateus-crown" viewBox="0 0 36 20"><path fill="#e8c97a" d="M3 16L1 5l9 5 8-8 8 8 9-5-2 11z"/></svg>`;
-    card.innerHTML = `<img class="menu-bg-img" src="assets/menu-bg.png?v=77" alt=""><div class="mateus-brand"><div class="mateus-avatar">${avHtml}</div>${crown}<h2 class="menu-title">Mateus Chess</h2><p class="menu-sub">THINK. PLAN. WIN.</p><div class="mateus-rule">◆</div></div>`;
+    card.innerHTML = `<img class="menu-bg-img" src="assets/menu-bg.png?v=78" alt=""><div class="mateus-brand"><div class="mateus-avatar">${avHtml}</div>${crown}<h2 class="menu-title">Mateus Chess</h2><p class="menu-sub">THINK. PLAN. WIN.</p><div class="mateus-rule">◆</div></div>`;
     const list = document.createElement("div");
     list.className = "mateus-list";
     const items = [
@@ -416,35 +451,70 @@ function renderMenuOrSettings(root) {
     card.appendChild(list);
   } else if (state.screen === "rating") {
     const myElo = 500 + (state.cfg.points || 0);
-    const oppElo = currentOppElo();
-    const dWin = calcEloDelta(myElo, oppElo, 1, 32);
-    const dDraw = calcEloDelta(myElo, oppElo, 0.5, 32);
-    const dLoss = calcEloDelta(myElo, oppElo, 0, 32);
-    card.innerHTML = `<h2 class="menu-title">Світовий рейтинг Elo</h2><p class="menu-sub">Твій рейтинг: ${myElo} Elo · K = 32</p>`;
-    const prevBox = document.createElement("div");
-    prevBox.className = "lb-row";
-    prevBox.textContent = `Проти ${LEVEL_UA[state.level]} (${oppElo}): перемога +${dWin} | нічия ${dDraw >= 0 ? "+" + dDraw : dDraw} | поразка ${dLoss}`;
-    card.appendChild(prevBox);
-    const rows = [
-      ...WORLD_TIERS,
-      { name: (state.cfg.nickname || "Ви") + " (ви)", pts: myElo, tag: "Гравець" }
-    ].sort((a, b) => b.pts - a.pts);
-    rows.forEach((r, idx) => {
+    const st = state.cfg.stats || { wins: 0, draws: 0, losses: 0 };
+    const total = st.wins + st.draws + st.losses;
+    const winPct = total ? Math.round((st.wins / total) * 100) : 0;
+    const meName = state.cfg.nickname || "Гравець";
+    const ladder = [
+      ...BASE_RATING.map((r) => ({ name: r.name, elo: 500 + r.pts, me: false })),
+      { name: meName, elo: myElo, me: true }
+    ].sort((a, b) => b.elo - a.elo);
+    const myRank = ladder.findIndex((r) => r.me) + 1;
+    card.innerHTML = `<h2 class="menu-title">${meName}</h2><p class="menu-sub">Місце #${myRank} · ${myElo} Elo</p>`;
+    const statRow = document.createElement("div");
+    statRow.className = "lb-row";
+    statRow.textContent = `Партій: ${total} · Перемог: ${st.wins} · Нічиїх: ${st.draws} · Поразок: ${st.losses} (${winPct}%)`;
+    card.appendChild(statRow);
+    ladder.forEach((r, idx) => {
       const div = document.createElement("div");
       div.className = "lb-row";
-      div.textContent = `${idx + 1}. ${r.name} — ${r.pts} Elo`;
+      div.textContent = `#${idx + 1} ${r.name}${r.me ? " (ви)" : ""} — ${r.elo} Elo`;
       card.appendChild(div);
     });
-    const log = Array.isArray(state.cfg.eloLog) ? state.cfg.eloLog : [];
-    log.forEach((line) => {
-      const div = document.createElement("div");
-      div.className = "lb-row";
-      div.textContent = line;
-      card.appendChild(div);
-    });
+    const games = Array.isArray(state.cfg.games) ? state.cfg.games : [];
+    if (!games.length) {
+      const empty = document.createElement("div");
+      empty.className = "lb-row";
+      empty.textContent = "Зіграних партій ще немає — заверши матч проти бота, щоб з’явився аналіз.";
+      card.appendChild(empty);
+    } else {
+      games.forEach((gm) => {
+        const b = mkBtn(`${gm.res} vs ${gm.opp} (${gm.delta} Elo · ${gm.moves.length} півходів) — Аналіз`, false, () => openGameReview(gm, gm.moves.length));
+        b.className = "mateus-item";
+        card.appendChild(b);
+      });
+    }
     const back = mkBtn("Назад у меню", true, () => { state.screen = "menu"; render(); });
     back.className = "mateus-item active";
     card.appendChild(back);
+  } else if (state.screen === "review" && state.reviewGame) {
+    const gm = state.reviewGame;
+    card.innerHTML = `<h2 class="menu-title">Аналіз партії</h2><p class="menu-sub">${gm.res} vs ${gm.opp} (${gm.delta} Elo) · Хід ${state.reviewPly}/${gm.moves.length}</p>`;
+    const bWrap = document.createElement("div");
+    bWrap.className = "board-frame";
+    const bd = document.createElement("div");
+    bd.className = "board theme-" + state.theme;
+    const base = Array.from({ length: 8 }, (_, i) => i);
+    const ord = state.flipped ? base.slice().reverse() : base;
+    ord.forEach((r) => ord.forEach((c) => {
+      const sq = document.createElement("div");
+      const lm = state.lastMove && ((state.lastMove[0] === r && state.lastMove[1] === c) || (state.lastMove[2] === r && state.lastMove[3] === c));
+      sq.className = "sq " + ((r + c) % 2 ? "dark" : "light") + (lm ? " last" : "");
+      if (state.grid[r][c]) sq.innerHTML = pieceSvgHtml(state.grid[r][c]);
+      bd.appendChild(sq);
+    }));
+    bWrap.appendChild(bd);
+    card.appendChild(bWrap);
+    const rep = document.createElement("div");
+    rep.className = "coach-box";
+    rep.textContent = buildPositionReport(state.grid, gm.side || "w");
+    card.appendChild(rep);
+    const nav = document.createElement("div");
+    nav.className = "bar";
+    nav.appendChild(mkBtn("‹ Назад", false, () => openGameReview(gm, state.reviewPly - 1)));
+    nav.appendChild(mkBtn("Вперед ›", false, () => openGameReview(gm, state.reviewPly + 1)));
+    nav.appendChild(mkBtn("До рейтингу", true, () => { state.screen = "rating"; render(); }));
+    card.appendChild(nav);
   } else {
     card.innerHTML = `<h2 class="menu-title">Налаштування</h2>`;
     const lbl = document.createElement("label");
@@ -715,5 +785,5 @@ function render() {
   syncClockDom();
   state.animateMove = false;
 }
-fetch("data/lessons.json?v=77").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
+fetch("data/lessons.json?v=78").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
 resetGame();
