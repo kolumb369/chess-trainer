@@ -186,3 +186,16 @@ body.gfx-low *, body.gfx-low *::before, body.gfx-low *::after {
   transition: none !important;
   filter: none !important;
 }
+
+.menu-card.menu-bg {
+  min-height: 76vh;
+  align-content: space-between;
+  background-size: cover;
+  background-position: center top;
+}
+.avatar-ring {
+  width: 82px;
+  height: 82px;
+  background-size: cover;
+  background-position: center;
+}

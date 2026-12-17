@@ -391,5 +391,5 @@ function render() {
   root.appendChild(coach);
   state.animateMove = false;
 }
-fetch("data/lessons.json?v=36").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
+fetch("data/lessons.json?v=37").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
 resetGame();
