@@ -40,13 +40,13 @@ button.active { background: #d69e2e; color: #111417; border-color: #f6e05e; }
   background-size: cover;
   background-position: center;
 }
-.theme-oak {
-  border-color: #6b4226;
-  background-image: url("../assets/board-oak.png?v=23");
+\.theme-oak {
+  border-color: #a66a38;
+  background-color: #d9b382;
 }
 .theme-diamond {
-  border-color: #c7d2fe;
-  background-image: url("../assets/board-diamond.png?v=23");
+  border-color: #e0e7ff;
+  background-color: #e6eefc;
 }
 .sq {
   aspect-ratio: 1;
@@ -56,12 +56,24 @@ button.active { background: #d69e2e; color: #111417; border-color: #f6e05e; }
   font-size: 32px;
   user-select: none;
 }
-.light { background: rgba(235, 224, 202, 0.88); color: #111418; }
-.dark { background: rgba(118, 148, 98, 0.88); color: #111418; }
-.theme-oak .light { background: rgba(238, 212, 174, 0.34); }
-.theme-oak .dark { background: rgba(116, 72, 38, 0.42); }
-.theme-diamond .light { background: rgba(248, 250, 255, 0.38); }
-.theme-diamond .dark { background: rgba(98, 118, 168, 0.44); }
+.light { background: rgba(242, 232, 212, 0.96); color: #111418; }
+.dark { background: rgba(124, 158, 102, 0.96); color: #111418; }
+.theme-oak .light {
+  background: linear-gradient(135deg, #f6dfb8, #e6c18a);
+  color: #1c1209;
+}
+.theme-oak .dark {
+  background: linear-gradient(135deg, #b57742, #945b2d);
+  color: #fff8ee;
+}
+.theme-diamond .light {
+  background: linear-gradient(135deg, #ffffff, #e9f0ff);
+  color: #0f172a;
+}
+.theme-diamond .dark {
+  background: linear-gradient(135deg, #8ea8db, #6a87c2);
+  color: #ffffff;
+}
 .sel { outline: 3px solid #f5b700; outline-offset: -3px; }
 .last { box-shadow: inset 0 0 0 3px #38b2ac; }
 .dot::after {

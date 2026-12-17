@@ -169,3 +169,41 @@ function explainMoveForCoach(g, side, m) {
     : "Позиція лишається надійною без прямих тактичних втрат.");
   return parts.join(" ");
 }
+const BOT_OPENINGS = {
+  free: { name: "Вільний", seq: [] },
+  london: {
+    name: "Лондон",
+    seq: [
+      { uci: "d2d4", note: "Лондонська система: захоплює центр під захистом ферзя." },
+      { uci: "c1f4", note: "Лондонська система: виводить слона на f4 до ходу e3." },
+      { uci: "e2e3", note: "Лондонська система: укріплює центр пішаковою пірамідою." },
+      { uci: "g1f3", note: "Лондонська система: бере під контроль поле e5." }
+    ]
+  },
+  grob: {
+    name: "Гроб",
+    seq: [
+      { uci: "g2g4", note: "Атака Гроба: різкий фланговий випад із підготовкою Bg2." },
+      { uci: "f1g2", note: "Атака Гроба: фіанкетує слона на велику діагональ h1–a8." },
+      { uci: "h2h3", note: "Атака Гроба: підтримує пішака g4 від розміну." }
+    ]
+  },
+  larsen: {
+    name: "Німцовіч-Ларсен",
+    seq: [
+      { uci: "b2b3", note: "Атака Німцовіча–Ларсена: готує тиск слоном по діагоналі a1–h8." },
+      { uci: "c1b2", note: "Атака Німцовіча–Ларсена: слон б’є по центру e5 і f6." },
+      { uci: "e2e3", note: "Атака Німцовіча–Ларсена: відкриває королівського слона й тримає центр." },
+      { uci: "g1f3", note: "Атака Німцовіча–Ларсена: підсилює контроль поля e5." }
+    ]
+  }
+};
+
+function pickOpeningBookMove(g, openingKey, whitePly) {
+  const op = BOT_OPENINGS[openingKey];
+  if (!op || !op.seq[whitePly]) return null;
+  const item = op.seq[whitePly];
+  const leg = validMoves(g, "w");
+  const hit = leg.find((m) => sqName(m[0], m[1]) + sqName(m[2], m[3]) === item.uci);
+  return hit ? { move: hit, note: item.note } : null;
+}
