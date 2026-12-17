@@ -422,7 +422,7 @@ body.gfx-low *, body.gfx-low *::before, body.gfx-low *::after {
   margin-top: 14px;
 }
 
-/* v69-menu-fix */
+/* v70-menu-fix */
 body .menu-card.menu-bg > .mateus-avatar {
   position: relative !important;
   top: 0 !important;
@@ -453,7 +453,7 @@ body .menu-card.menu-bg .menu-title {
   filter: none !important;
 }
 
-/* v69-align-fix */
+/* v70-align-fix */
 body .menu-card.menu-bg > .mateus-avatar {
   display: grid !important;
   place-items: center !important;
@@ -482,7 +482,7 @@ body .menu-card.menu-bg .mateus-rule {
   justify-content: center !important;
 }
 
-/* v69-axis-fix */
+/* v70-axis-fix */
 body .menu-card.menu-bg .mateus-brand > .mateus-avatar {
   position: relative !important;
   top: 0 !important;
@@ -499,9 +499,9 @@ body .menu-card.menu-bg .mateus-brand > .mateus-avatar {
   z-index: 20 !important;
 }
 
-/* v69-match-ui */
+/* v70-match-ui */
 body.in-game {
-  background: #0d0a06 url("../assets/game-bg.png?v=69") center/cover no-repeat fixed !important;
+  background: #0d0a06 url("../assets/game-bg.png?v=70") center/cover no-repeat fixed !important;
   padding: 8px 10px !important;
 }
 .m-head {
@@ -581,7 +581,7 @@ body.in-game {
 .board-frame .board {
   border: 1px solid rgba(212, 175, 55, .65);
   border-radius: 4px;
-  background: #1b140d url("../assets/board-marble.png?v=69") center/100% 100% no-repeat;
+  background: #1b140d url("../assets/board-marble.png?v=70") center/100% 100% no-repeat;
   box-shadow: none;
 }
 .board-frame .board.theme-classic .light,
@@ -601,7 +601,7 @@ body.in-game {
 }
 .act-btn svg { width: 16px; height: 16px; stroke: #e8c97a; fill: none; stroke-width: 1.8; }
 
-/* v69-match-polish */
+/* v70-match-polish */
 body.in-game .board-frame .board {
   background-size: 117% 117% !important;
   background-position: center center !important;
@@ -628,7 +628,7 @@ body.in-game .m-logo-sub {
   text-shadow: 0 1px 6px rgba(0, 0, 0, .95) !important;
 }
 
-/* v69-drawer-fix */
+/* v70-drawer-fix */
 .drawer-backdrop {
   position: fixed !important;
   inset: 0 !important;
@@ -673,7 +673,7 @@ body.in-game .hint-sq {
   background-color: rgba(246, 220, 146, 0.24) !important;
 }
 
-/* v69-lock-and-frames */
+/* v70-lock-and-frames */
 html:has(body.in-game),
 body.in-game {
   margin: 0 !important;
@@ -730,7 +730,7 @@ body.in-game .coach-box {
   padding: 6px 9px !important;
 }
 
-/* v69-fit-height */
+/* v70-fit-height */
 html:has(body.in-game),
 body.in-game {
   padding: 4px 8px !important;
@@ -766,7 +766,7 @@ body.in-game .coach-box {
   line-height: 1.25 !important;
 }
 
-/* v69-arrows */
+/* v70-arrows */
 body.in-game .board-frame .board { position: relative !important; }
 .arrow-layer {
   position: absolute;
@@ -777,7 +777,7 @@ body.in-game .board-frame .board { position: relative !important; }
   z-index: 6;
 }
 
-/* v69-premium-pieces */
+/* v70-premium-pieces */
 body.in-game .board-frame .pc3d {
   width: 90% !important;
   height: 90% !important;
@@ -797,7 +797,7 @@ body.in-game .pc3d-b {
 
 .pc-img { object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0,0,0,.65)); }
 
-/* v69-piece-fit */
+/* v70-piece-fit */
 body.in-game .board-frame .pc-img {
   width: 94% !important;
   height: 94% !important;
@@ -805,7 +805,7 @@ body.in-game .board-frame .pc-img {
   object-position: center bottom !important;
 }
 
-/* v69-readability */
+/* v70-readability */
 body.in-game .board-frame .board.theme-classic .light {
   background: rgba(246, 232, 204, 0.42) !important;
 }
@@ -831,7 +831,7 @@ body.in-game .arrow-layer {
   z-index: 8 !important;
 }
 
-/* v69-black-contrast */
+/* v70-black-contrast */
 body.in-game .board-frame .board.theme-classic .dark {
   background: rgba(74, 60, 44, 0.44) !important;
 }
@@ -846,4 +846,32 @@ body.in-game .board-frame .pc-img.pc-b {
     drop-shadow(0 1px 0 rgba(246, 218, 142, .88))
     drop-shadow(0 -1px 0 rgba(246, 218, 142, .88))
     drop-shadow(0 2px 4px rgba(0, 0, 0, .85)) !important;
+}
+
+/* v70-ruby-indicators */
+body.in-game .board-frame .dot::after {
+  content: "" !important;
+  width: 30% !important;
+  height: 30% !important;
+  border-radius: 50% !important;
+  background: radial-gradient(circle at 35% 30%, #fb7185, #e11d48 58%, #881337) !important;
+  border: 1.5px solid #fde68a !important;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, .75) !important;
+  z-index: 4 !important;
+}
+body.in-game .board-frame .sel::before,
+body.in-game .board-frame .last::before {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  pointer-events: none !important;
+  z-index: 1 !important;
+}
+body.in-game .board-frame .last::before {
+  border: 1.5px solid rgba(244, 63, 94, .65) !important;
+  background: rgba(190, 18, 60, .24) !important;
+}
+body.in-game .board-frame .sel::before {
+  border: 1.5px solid #fb7185 !important;
+  background: rgba(225, 29, 72, .32) !important;
 }
