@@ -2,68 +2,91 @@ const GLYPH = {
   K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙",
   k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟"
 };
+const THEMES = ["classic", "blue", "wood"];
+const THEME_UA = { classic: "Зелена", blue: "Синя", wood: "Дерево" };
 const state = {
-  lessons: [],
-  idx: 0,
-  grid: [],
-  selected: null,
-  status: "Завантаження...",
-  score: 0
+  lessons: [], sideFilter: "all", idx: 0, grid: [],
+  selected: null, flipped: false, theme: "classic",
+  solved: false, status: "Завантаження...", score: 0
 };
+function filtered() {
+  if (state.sideFilter === "all") return state.lessons;
+  return state.lessons.filter((l) => l.side === state.sideFilter);
+}
 function parseFen(fen) {
-  return fen.split(" ")[0].split("/").map((row) => {
-    const out = [];
-    for (const ch of row) {
-      if (/\d/.test(ch)) out.push(...Array(Number(ch)).fill(""));
-      else out.push(ch);
-    }
-    return out;
-  });
+  return fen.split(" ")[0].split("/").map((row) =>
+    [...row].flatMap((c) => (/\d/.test(c) ? Array(+c).fill("") : [c]))
+  );
 }
-function coord(r, c) {
-  return "abcdefgh"[c] + (8 - r);
-}
+function coord(r, c) { return "abcdefgh"[c] + (8 - r); }
 function loadLesson(i) {
-  state.idx = (i + state.lessons.length) % state.lessons.length;
-  state.grid = parseFen(state.lessons[state.idx].fen);
+  const list = filtered();
+  if (!list.length) return;
+  state.idx = (i + list.length) % list.length;
+  const cur = list[state.idx];
+  state.grid = parseFen(cur.fen);
+  state.flipped = cur.side === "b";
   state.selected = null;
-  state.status = "Зроби найкращий хід";
+  state.solved = false;
+  state.status = "Знайди один із сильних ходів (" + cur.moves.length + " вар.)";
   render();
 }
 function onTap(r, c) {
   if (!state.selected) {
-    if (state.grid[r][c]) {
-      state.selected = [r, c];
-      render();
-    }
+    if (state.grid[r][c]) { state.selected = [r, c]; render(); }
     return;
   }
   const [sr, sc] = state.selected;
   const move = coord(sr, sc) + coord(r, c);
-  const cur = state.lessons[state.idx];
+  const cur = filtered()[state.idx];
+  const hit = cur.moves.find((m) => m.uci === move);
   state.selected = null;
-  if (move === cur.best) {
+  if (hit) {
     state.grid[r][c] = state.grid[sr][sc];
     state.grid[sr][sc] = "";
+    state.solved = true;
     state.score += 1;
-    state.status = "Правильно! " + cur.explain;
+    state.status = "Вірно: " + hit.label + " — " + hit.explain;
   } else {
-    state.status = "Не той хід (" + move + "). Підказка: " + cur.hint;
+    state.status = "Хід " + move + " не в списку. Підказка: " + cur.hint;
   }
   render();
 }
+function btn(text, active, fn) {
+  const b = document.createElement("button");
+  b.textContent = text;
+  if (active) b.className = "active";
+  b.onclick = fn;
+  return b;
+}
 function render() {
   const root = document.getElementById("app");
-  const cur = state.lessons[state.idx];
+  const cur = filtered()[state.idx];
   if (!cur) { root.textContent = state.status; return; }
   root.innerHTML = `<h3>${cur.title}</h3><p>Бали: ${state.score}</p>`;
+  const top = document.createElement("div");
+  top.className = "bar";
+  [["all", "Усі"], ["w", "Білі"], ["b", "Чорні"]].forEach(([k, lbl]) =>
+    top.appendChild(btn(lbl, state.sideFilter === k, () => {
+      state.sideFilter = k; loadLesson(0);
+    }))
+  );
+  top.appendChild(btn("Перевернути", state.flipped, () => {
+    state.flipped = !state.flipped; render();
+  }));
+  top.appendChild(btn("Тема: " + THEME_UA[state.theme], false, () => {
+    state.theme = THEMES[(THEMES.indexOf(state.theme) + 1) % THEMES.length];
+    render();
+  }));
+  root.appendChild(top);
   const board = document.createElement("div");
-  board.className = "board";
-  state.grid.forEach((row, r) => row.forEach((p, c) => {
+  board.className = "board theme-" + state.theme;
+  const order = state.flipped ? [7, 6, 5, 4, 3, 2, 1, 0] :;
+  order.forEach((r) => order.forEach((c) => {
     const sq = document.createElement("div");
-    const isSel = state.selected && state.selected[0] === r && state.selected[1] === c;
-    sq.className = "sq " + ((r + c) % 2 ? "dark" : "light") + (isSel ? " sel" : "");
-    sq.textContent = GLYPH[p] || "";
+    const sel = state.selected && state.selected[0] === r && state.selected[1] === c;
+    sq.className = "sq " + ((r + c) % 2 ? "dark" : "light") + (sel ? " sel" : "");
+    sq.textContent = GLYPH[state.grid[r][c]] || "";
     sq.onclick = () => onTap(r, c);
     board.appendChild(sq);
   }));
@@ -71,11 +94,24 @@ function render() {
   const msg = document.createElement("p");
   msg.textContent = state.status;
   root.appendChild(msg);
-  const next = document.createElement("button");
-  next.textContent = "Наступний урок";
-  next.onclick = () => loadLesson(state.idx + 1);
-  root.appendChild(next);
+  if (state.solved) {
+    const ul = document.createElement("ul");
+    ul.className = "notes";
+    cur.moves.forEach((m) => {
+      const li = document.createElement("li");
+      li.textContent = m.label + " (" + m.uci + "): " + m.explain;
+      ul.appendChild(li);
+    });
+    root.appendChild(ul);
+  }
+  const nav = document.createElement("div");
+  nav.className = "bar";
+  nav.appendChild(btn("Показати варіанти", state.solved, () => {
+    state.solved = true; render();
+  }));
+  nav.appendChild(btn("Наступний урок", false, () => loadLesson(state.idx + 1)));
+  root.appendChild(nav);
 }
-fetch("data/lessons.json?v=2")
+fetch("data/lessons.json?v=3")
   .then((r) => r.json())
   .then((list) => { state.lessons = list; loadLesson(0); });

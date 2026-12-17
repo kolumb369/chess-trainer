@@ -34,3 +34,13 @@ button {
   border-radius: 6px;
   margin-right: 6px;
 }
+
+.bar { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.bar button.active { background: #d69e2e; color: #111417; font-weight: 600; }
+.theme-classic .light { background: #e8dcc8; }
+.theme-classic .dark { background: #7b9468; }
+.theme-blue .light { background: #dee6ef; }
+.theme-blue .dark { background: #5b7c99; }
+.theme-wood .light { background: #f0d9b5; }
+.theme-wood .dark { background: #b58863; }
+.notes { font-size: 14px; line-height: 1.4; padding-left: 18px; }
