@@ -41,6 +41,8 @@ function loadLesson(i) {
   state.flipped = cur.side === "b";
   state.selected = null;
   state.solved = false;
+  state.baseGrid = state.grid.map((row) => row.slice());
+  state.lastMove = null;
   state.tried = [];
   state.status = intro + "Знайди сильний хід (" + cur.moves.length + " вар.)";
   render();
@@ -62,23 +64,38 @@ function describeAny(move, piece, cur) {
   else if (kind === "q") note = "Ранній вихід ферзя на " + to + " ризикує потрапити під темпи суперника.";
   return { ok: false, text: "Хід " + move + ": " + note };
 }
+function resetPos() {
+  state.grid = state.baseGrid.map((row) => row.slice());
+  state.lastMove = null;
+  state.selected = null;
+}
 function onTap(r, c) {
   if (!state.selected) {
+    if (state.lastMove) {
+      resetPos();
+      if (state.grid[r][c]) state.selected = [r, c];
+      render();
+      return;
+    }
     if (state.grid[r][c]) { state.selected = [r, c]; render(); }
     return;
   }
   const [sr, sc] = state.selected;
   state.selected = null;
   if (sr === r && sc === c) { render(); return; }
+  const piece = state.grid[sr][sc];
   const move = coord(sr, sc) + coord(r, c);
   const cur = filtered()[state.idx];
-  const info = describeAny(move, state.grid[sr][sc], cur);
+  const info = describeAny(move, piece, cur);
+  state.grid[r][c] = piece;
+  state.grid[sr][sc] = "";
+  state.lastMove = [sr, sc, r, c];
   if (info.ok && !state.tried.some((t) => t.startsWith("✓ " + move))) {
     state.score += 1;
   }
   const tag = (info.ok ? "✓ " : "• ") + move + " — " + info.text;
   state.tried = [tag, ...state.tried.filter((t) => !t.includes(" " + move + " "))];
-  state.status = info.text + " Позицію повернуто — спробуй ще один хід.";
+  state.status = info.text + " Торкнись будь-якої фігури, щоб повернути позицію й спробувати ще.";
   render();
 }
 function btn(text, active, fn) {
@@ -114,7 +131,8 @@ function render() {
   order.forEach((r, ri) => order.forEach((c, ci) => {
     const sq = document.createElement("div");
     const sel = state.selected && state.selected[0] === r && state.selected[1] === c;
-    sq.className = "sq " + ((r + c) % 2 ? "dark" : "light") + (sel ? " sel" : "");
+    const lm = state.lastMove && ((state.lastMove[0] === r && state.lastMove[1] === c) || (state.lastMove[2] === r && state.lastMove[3] === c));
+    sq.className = "sq " + ((r + c) % 2 ? "dark" : "light") + (sel ? " sel" : "") + (lm ? " last" : "");
     sq.textContent = GLYPH[state.grid[r][c]] || "";
     if (ci === 0) { const rk = document.createElement("span"); rk.className = "rk"; rk.textContent = String(8 - r); sq.appendChild(rk); }
     if (ri === 7) { const fl = document.createElement("span"); fl.className = "fl"; fl.textContent = "abcdefgh"[c]; sq.appendChild(fl); }
@@ -146,9 +164,10 @@ function render() {
   nav.appendChild(btn("Показати варіанти", state.solved, () => {
     state.solved = true; render();
   }));
+  nav.appendChild(btn("Повернути хід", false, () => { resetPos(); render(); }));
   nav.appendChild(btn("Наступний урок", false, () => loadLesson(state.idx + 1)));
   root.appendChild(nav);
 }
-fetch("data/lessons.json?v=7")
+fetch("data/lessons.json?v=8")
   .then((r) => r.json())
   .then((list) => { state.lessons = list; loadLesson(0); });
