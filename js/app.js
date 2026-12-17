@@ -9,7 +9,7 @@ const GLYPH = {
 const THEMES = ["classic", "blue", "wood"];
 const THEME_UA = { classic: "Зелена", blue: "Синя", wood: "Дерево" };
 const state = {
-  lessons: [], sideFilter: "all", idx: 0, grid: [],
+  lessons: [], books: [], showBooks: false, sideFilter: "all", idx: 0, grid: [],
   selected: null, flipped: false, theme: "classic",
   solved: false, status: "Завантаження...", score: 0
 };
@@ -120,11 +120,31 @@ function render() {
   top.appendChild(btn("Перевернути", state.flipped, () => {
     state.flipped = !state.flipped; render();
   }));
+  top.appendChild(btn("Книги (" + state.books.length + ")", state.showBooks, () => {
+    state.showBooks = !state.showBooks; render();
+  }));
   top.appendChild(btn("Тема: " + THEME_UA[state.theme], false, () => {
     state.theme = THEMES[(THEMES.indexOf(state.theme) + 1) % THEMES.length];
     render();
   }));
   root.appendChild(top);
+  if (state.showBooks) {
+    const box = document.createElement("div");
+    state.books.forEach((b) => {
+      const h = document.createElement("h4");
+      h.textContent = b.title + " (" + b.pages + " стор.)";
+      box.appendChild(h);
+      const ul = document.createElement("ul");
+      ul.className = "notes";
+      b.snippets.forEach((s) => {
+        const li = document.createElement("li");
+        li.textContent = "Стор. " + s.page + ": " + s.text;
+        ul.appendChild(li);
+      });
+      box.appendChild(ul);
+    });
+    root.appendChild(box);
+  }
   const board = document.createElement("div");
   board.className = "board theme-" + state.theme;
   const order = state.flipped ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
@@ -168,6 +188,8 @@ function render() {
   nav.appendChild(btn("Наступний урок", false, () => loadLesson(state.idx + 1)));
   root.appendChild(nav);
 }
-fetch("data/lessons.json?v=8")
+fetch("data/lessons.json?v=9")
   .then((r) => r.json())
   .then((list) => { state.lessons = list; loadLesson(0); });
+
+fetch("data/books.json?v=9").then((r) => r.json()).then((b) => { state.books = b; render(); });
