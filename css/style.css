@@ -112,3 +112,13 @@ button:active { transform: scale(0.96); }
   line-height: 1.4;
   color: #dbeafe;
 }
+
+.piece { line-height: 1; pointer-events: none; }
+.piece-w {
+  color: #fffdf7;
+  text-shadow: 0 1px 0 #141414, 0 -1px 0 #141414, 1px 0 0 #141414, -1px 0 0 #141414, 0 2px 3px rgba(0,0,0,.45);
+}
+.piece-b {
+  color: #14161a;
+  text-shadow: 0 1px 0 rgba(255,255,255,.55), 0 -1px 0 rgba(255,255,255,.45), 1px 0 0 rgba(255,255,255,.45), -1px 0 0 rgba(255,255,255,.45);
+}
