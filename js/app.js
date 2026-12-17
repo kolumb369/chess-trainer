@@ -90,60 +90,73 @@ function undoMove() {
   render();
 }
 function onTap(r, c) {
+  const cur = filtered()[state.idx];
+  if (!cur) return;
+  const playerWhite = cur.side !== "b";
   if (!state.selected) {
-    if (state.grid[r][c]) { state.selected = [r, c]; render(); }
+    const p = state.grid[r][c];
+    if (!p) return;
+    if (isWhite(p) !== playerWhite) {
+      state.status = "Зараз хід " + (playerWhite ? "білих." : "чорних.");
+      render();
+      return;
+    }
+    state.selected = [r, c];
+    render();
     return;
   }
   const [sr, sc] = state.selected;
   state.selected = null;
-  if (sr === r && sc === c || !state.grid[sr][sc]) { render(); return; }
-  const move = coord(sr, sc) + coord(r, c);
-  const cur = filtered()[state.idx];
-  const branch = state.node && state.node[move];
-  if (branch) {
-    state.history.push({
-      grid: state.grid.map((row) => row.slice()),
-      node: state.node,
-      lastMove: state.lastMove
-    });
-    state.lastMove = applyUci(state.grid, move);
-    let msg = "Твій хід " + branch.label + ": " + branch.explain;
-    if (branch.reply) {
-      state.lastMove = applyUci(state.grid, branch.reply.uci);
-      msg += " | Відповідь " + branch.reply.label + ": " + branch.reply.explain;
-    }
-    state.node = branch.next || {};
-    state.varPos = -1;
-    state.score += 1;
-    state.tried = [msg, ...state.tried.slice(0, 5)];
-    state.status = msg;
+  if (sr === r && sc === c) { render(); return; }
+  const picked = state.grid[sr][sc];
+  if (!picked || isWhite(picked) !== playerWhite) { render(); return; }
+  const target = state.grid[r][c];
+  if (target && isWhite(target) === playerWhite) {
+    state.selected = [r, c];
     render();
     return;
   }
+  const isLeg = legalMoves(state.grid, playerWhite).some(
+    (mv) => mv[0] === sr && mv[1] === sc && mv[2] === r && mv[3] === c
+  );
+  if (!isLeg) {
+    state.status = explainIllegalMove(state.grid, sr, sc, r, c);
+    render();
+    return;
+  }
+  const move = coord(sr, sc) + coord(r, c);
+  const branch = state.node && state.node[move];
   state.history.push({
     grid: state.grid.map((row) => row.slice()),
     node: state.node,
     lastMove: state.lastMove
   });
   state.lastMove = applyUci(state.grid, move);
-  state.node = {};
-  const hit = (cur.moves || []).find((m) => m.uci === move);
-  const bad = cur.mistakes && cur.mistakes[move];
-  let msg = hit
-    ? hit.label + " (" + move + "): " + hit.explain
-    : bad
-      ? "Помилка (" + move + "): " + bad
-      : "Твій хід " + move + ".";
-  const bot = pickBotReply(state.grid, cur.side === "b", state.botLevel);
-  if (bot) {
-    state.lastMove = applyUci(state.grid, bot.uci);
-    msg += " | Бот (" + bot.uci + "): " + bot.explain;
-    if (!legalMoves(state.grid, playerWhite).length) {
-      msg += inCheck(state.grid, playerWhite) ? " — МАТ!" : " — ПАТ!";
+  let msg = "";
+  if (branch) {
+    msg = "Твій хід " + branch.label + ": " + branch.explain;
+    if (branch.reply) {
+      state.lastMove = applyUci(state.grid, branch.reply.uci);
+      msg += " | Відповідь " + branch.reply.label + ": " + branch.reply.explain;
     }
+    state.node = branch.next || {};
+    state.score += 1;
   } else {
-    msg += inCheck(state.grid, !playerWhite) ? " — МАТ БОТУ!" : " — ПАТ!";
+    state.node = {};
+    const hit = (cur.moves || []).find((mv) => mv.uci === move);
+    const bad = cur.mistakes && cur.mistakes[move];
+    msg = hit
+      ? hit.label + " (" + move + "): " + hit.explain
+      : bad ? "Помилка (" + move + "): " + bad : "Твій хід " + move + ".";
+    const bot = pickBotReply(state.grid, !playerWhite, state.botLevel);
+    if (bot) {
+      state.lastMove = applyUci(state.grid, bot.uci);
+      msg += " | Бот (" + bot.uci + "): " + bot.explain;
+    } else {
+      msg += inCheck(state.grid, !playerWhite) ? " — МАТ БОТУ!" : " — ПАТ!";
+    }
   }
+  state.varPos = -1;
   state.tried = [msg, ...state.tried.slice(0, 5)];
   state.status = msg;
   render();
@@ -228,4 +241,4 @@ function render() {
     root.appendChild(ul);
   }
 }
-fetch("data/lessons.json?v=15").then((r) => r.json()).then((list) => { state.lessons = list; loadLesson(0); });
+fetch("data/lessons.json?v=16").then((r) => r.json()).then((list) => { state.lessons = list; loadLesson(0); });
