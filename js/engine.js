@@ -130,7 +130,7 @@ function negamax(g, side, depth, alpha, beta, ply) {
 function chooseBestEngineMove(g, side, level, seenPos) {
   const list = validMoves(g, side);
   if (!list.length) return null;
-  const depth = (level === "easy" || level === "fast") ? 1 : level === "hard" ? 3 : 2;
+  const depth = (level === "easy" || level === "medium" || level === "fast") ? 1 : level === "hard" ? 3 : 2;
   const opp = side === "w" ? "b" : "w";
   const scored = list.map((m) => {
     const ng = copyG(g);
@@ -139,9 +139,13 @@ function chooseBestEngineMove(g, side, level, seenPos) {
     const rep = (seenPos && seenPos[posKey(ng, opp)]) || 0;
     if (rep > 0) val -= rep * 95;
     if (level === "easy") val += (Math.random() - 0.5) * 140;
+    if (level === "medium") val += (Math.random() - 0.5) * 110;
     return { m, val };
   }).sort((a, b) => b.val - a.val);
-  const spread = level === "easy" ? 90 : level === "medium" ? 26 : 12;
+  if (level === "medium" && scored.length > 1 && Math.random() < 0.22) {
+    return scored[Math.min(scored.length - 1, 1 + Math.floor(Math.random() * 3))].m;
+  }
+  const spread = level === "easy" ? 90 : level === "medium" ? 85 : 12;
   const pool = scored.filter((x) => scored[0].val - x.val <= spread);
   return pool[Math.floor(Math.random() * pool.length)].m;
 }

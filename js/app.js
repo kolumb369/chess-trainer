@@ -15,10 +15,10 @@ const OPENINGS = ["free", "london", "grob", "larsen"];
 const THEME_UA = { classic: "Класика", oak: "Дуб", diamond: "Алмаз" };
 const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
 const state = {
-  version: "v31", seenPos: {}, mode: "bot", level: "medium", theme: "classic", botOpening: "free", chosenColor: "w", playerSide: "w", botPly: 0, playerPly: 0, busy: false, castle: cloneCastle(FRESH_CASTLE), ep: null,
+  version: "v32", seenPos: {}, mode: "bot", level: "medium", theme: "classic", botOpening: "free", chosenColor: "w", playerSide: "w", botPly: 0, playerPly: 0, busy: false, castle: cloneCastle(FRESH_CASTLE), ep: null,
   flipped: false, grid: [], turn: "w", selected: null,
   lastMove: null, gameOver: false, animateMove: false, lastActionKey: "", hintMove: null, coachText: "Натисни «Підказка» у будь-який момент партії — отримаєш хід і розбір позиції.", history: [], lessons: [], lessonIdx: 0,
-  status: "Версія v31: твій хід (білі)"
+  status: "Версія v32: твій хід (білі)"
 };
 const inside = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
 const white = (p) => p !== "" && p === p.toUpperCase();
@@ -145,7 +145,7 @@ function resetGame() {
       state.coachText = gb.text;
     }
   } else {
-    state.status = state.mode === "trainer" ? "Тренажер (" + BOT_OPENINGS[state.botOpening].name + "): твій хід (білі)" : "Версія v31: твій хід (білі)";
+    state.status = state.mode === "trainer" ? "Тренажер (" + BOT_OPENINGS[state.botOpening].name + "): твій хід (білі)" : "Версія v32: твій хід (білі)";
     if (state.mode === "trainer") {
       const g0 = buildTrainerGuide(state.grid, "w", state.botOpening, 0, state.seenPos);
       state.hintMove = g0.move;
@@ -309,5 +309,5 @@ function render() {
   root.appendChild(coach);
   state.animateMove = false;
 }
-fetch("data/lessons.json?v=31").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
+fetch("data/lessons.json?v=32").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
 resetGame();
