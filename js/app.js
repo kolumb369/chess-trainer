@@ -15,10 +15,10 @@ const OPENINGS = ["free", "london", "grob", "larsen"];
 const THEME_UA = { classic: "Класика", oak: "Дуб", diamond: "Алмаз" };
 const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
 const state = {
-  version: "v26", seenPos: {}, mode: "bot", level: "medium", theme: "classic", botOpening: "free", playerSide: "w", botPly: 0,
+  version: "v27", seenPos: {}, mode: "bot", level: "medium", theme: "classic", botOpening: "free", playerSide: "w", botPly: 0, playerPly: 0,
   flipped: false, grid: [], turn: "w", selected: null,
   lastMove: null, hintMove: null, coachText: "Натисни «Підказка» у будь-який момент партії — отримаєш хід і розбір позиції.", history: [], lessons: [], lessonIdx: 0,
-  status: "Версія v26: твій хід (білі)"
+  status: "Версія v27: твій хід (білі)"
 };
 const inside = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
 const white = (p) => p !== "" && p === p.toUpperCase();
@@ -130,16 +130,27 @@ function resetGame() {
   state.history = [];
   state.seenPos = {};
   state.botPly = 0;
-  state.playerSide = (state.mode === "bot" && state.botOpening !== "free") ? "b" : "w";
+  state.playerPly = 0;
+  state.playerSide = (state.botOpening !== "free" && state.mode !== "solo") ? "b" : "w";
   state.flipped = state.playerSide === "b";
   if (state.playerSide === "b") {
     const first = botMove("w");
     state.turn = "b";
-    state.status = "Бот (білі, " + BOT_OPENINGS[state.botOpening].name + "): " + first + " | твій хід (чорні)";
+    state.status = (state.mode === "trainer" ? "Тренажер" : "Бот") + " (білі, " + BOT_OPENINGS[state.botOpening].name + "): " + first + " | твій хід (чорні)";
+    if (state.mode === "trainer") {
+      const gb = buildTrainerGuide(state.grid, "b", state.botOpening, 0, state.seenPos);
+      state.hintMove = gb.move;
+      state.coachText = gb.text;
+    }
   } else {
-    const les = state.lessons[state.lessonIdx];
-    state.coachText = "Початок партії: контролюй центр, виводь коней і слонів та бережи короля.";
-    state.status = state.mode === "trainer" && les ? "Тренажер: " + les.title : "Версія v26: твій хід (білі)";
+    state.status = state.mode === "trainer" ? "Тренажер (" + BOT_OPENINGS[state.botOpening].name + "): твій хід (білі)" : "Версія v27: твій хід (білі)";
+    if (state.mode === "trainer") {
+      const g0 = buildTrainerGuide(state.grid, "w", state.botOpening, 0, state.seenPos);
+      state.hintMove = g0.move;
+      state.coachText = g0.text;
+    } else {
+      state.coachText = "Початок партії: контролюй центр, виводь коней і слонів та бережи короля.";
+    }
   }
   render();
 }
@@ -167,11 +178,22 @@ function onTap(r, c) {
     state.status = "Хід " + mv + " | далі " + (state.turn === "w" ? "білі" : "чорні");
   } else {
     const botSide = state.playerSide === "w" ? "b" : "w";
+    const prevGrid = state.history[state.history.length - 1].grid;
+    const bestNow = state.mode === "trainer" ? buildTrainerGuide(prevGrid, state.playerSide, state.botOpening, state.playerPly, state.seenPos) : null;
+    state.playerPly += 1;
     const rep = botMove(botSide);
     state.turn = state.playerSide;
-    const les = state.lessons[state.lessonIdx];
-    const hit = state.mode === "trainer" && les && (les.moves || []).find((x) => x.uci === mv);
-    state.status = (hit ? hit.label + ": " + hit.explain : "Ти: " + mv) + (rep ? " | Бот: " + rep : " | Кінець партії");
+    if (state.mode === "trainer" && bestNow) {
+      const recUci = bestNow.move ? sqName(bestNow.move[0], bestNow.move[1]) + sqName(bestNow.move[2], bestNow.move[3]) : "";
+      const nextGuide = buildTrainerGuide(state.grid, state.playerSide, state.botOpening, state.playerPly, state.seenPos);
+      state.hintMove = nextGuide.move;
+      const evalPlayed = -negamax(state.grid, state.playerSide, 1, -99999, 99999, 1);
+      const isWeak = recUci && mv !== recUci && evalPlayed < -120;
+      state.coachText = (isWeak ? "Невдалий хід " + mv + ": втрачає позицію чи матеріал. Краще було " + recUci + ". " : "Хід " + mv + " прийнято. ") + nextGuide.text;
+      state.status = "Тренажер | Ти: " + mv + (rep ? " | Суперник: " + rep : " | Кінець партії");
+    } else {
+      state.status = "Ти: " + mv + (rep ? " | Бот: " + rep : " | Кінець партії");
+    }
   }
   render();
 }
@@ -204,7 +226,6 @@ function render() {
   opBar.className = "bar-4";
   OPENINGS.forEach((key) => opBar.appendChild(mkBtn(BOT_OPENINGS[key].name, state.botOpening === key, () => {
     state.botOpening = key;
-    state.mode = "bot";
     resetGame();
   })));
   root.appendChild(opBar);
@@ -261,5 +282,5 @@ function render() {
   coach.textContent = state.coachText;
   root.appendChild(coach);
 }
-fetch("data/lessons.json?v=26").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
+fetch("data/lessons.json?v=27").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
 resetGame();

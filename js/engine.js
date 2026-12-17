@@ -207,3 +207,46 @@ function pickOpeningBookMove(g, openingKey, whitePly) {
   const hit = leg.find((m) => sqName(m[0], m[1]) + sqName(m[2], m[3]) === item.uci);
   return hit ? { move: hit, note: item.note } : null;
 }
+const TRAINER_PLANS = {
+  free: [],
+  london: [
+    { uci: "d7d5", note: "Одразу блокує просування e4 і закріплює центр.", avoid: "Уникай f7f5 — послаблює діагональ біля короля." },
+    { uci: "g8f6", note: "Розвиває коня та бере під контроль поле e4.", avoid: "Уникай поспішного Qh4+ — ферзь втратить темпи." },
+    { uci: "c7c5", note: "Атакує пішака d4 — головний підрив проти Лондона.", avoid: "Уникай пасивного a7a6 без боротьби за центр." },
+    { uci: "b8c6", note: "Підсилює тиск на d4 і готує вихід ферзя на b6.", avoid: "Уникай перекриття пішака c7 конем до ходу c5." }
+  ],
+  grob: [
+    { uci: "d7d5", note: "Бере центр і одразу відкриває слона c8 проти пішака g4.", avoid: "Уникай h7h5 — дозволяє білим закріпити фланг." },
+    { uci: "c8g4", note: "Забирає ослабленого пішака g4 із темпом і активністю.", avoid: "Уникай відведення фігур у захист при відкритому центрі." },
+    { uci: "e7e6", note: "Відкриває чорнопольного слона й укріплює центр.", avoid: "Уникай ранніх флангових атак до рокіровки." }
+  ],
+  larsen: [
+    { uci: "e7e5", note: "Захоплює центр і обмежує дію білого слона на b2.", avoid: "Уникай b7b6 без потреби — послаблює власну діагональ." },
+    { uci: "b8c6", note: "Надійно захищає пішака e5 від удару слона b2.", avoid: "Уникай d7d6 до розвитку коня, якщо e5 висить." },
+    { uci: "g8f6", note: "Розвиває королівський фланг і готує швидку рокіровку.", avoid: "Уникай f7f6 — оголює короля по діагоналі a2–g8." }
+  ]
+};
+
+function buildTrainerGuide(g, side, openingKey, ply, seenPos) {
+  const names = { p: "пішак", n: "кінь", b: "слон", r: "тура", q: "ферзь", k: "король" };
+  const plan = TRAINER_PLANS[openingKey] || [];
+  const leg = validMoves(g, side);
+  if (!leg.length) return { move: null, text: "Партію завершено: легальних ходів не залишилось." };
+  const step = plan[ply];
+  const bookMove = step && leg.find((m) => sqName(m[0], m[1]) + sqName(m[2], m[3]) === step.uci);
+  const target = bookMove || chooseBestEngineMove(g, side, "hard", seenPos);
+  const p = g[target[0]][target[1]];
+  const from = sqName(target[0], target[1]), to = sqName(target[2], target[3]);
+  const head = `Хід: ${names[p.toLowerCase()]} ${from}→${to}. `;
+  const why = bookMove
+    ? step.note + " " + step.avoid
+    : "Адаптація до нової позиції: " + explainMoveForCoach(g, side, target) + " Уникай ходів, що залишають фігури без захисту.";
+  const ng = copyG(g);
+  stepPiece(ng, target);
+  const opp = side === "w" ? "b" : "w";
+  const oppNext = chooseBestEngineMove(ng, opp, "medium", seenPos);
+  const after = oppNext
+    ? ` Далі очікуй відповідь суперника ${sqName(oppNext[0], oppNext[1])}→${sqName(oppNext[2], oppNext[3])} і готуй розвиток та безпеку короля.`
+    : " Позиція веде до вирішальної переваги.";
+  return { move: target, text: head + why + after };
+}
