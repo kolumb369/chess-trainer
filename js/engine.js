@@ -260,3 +260,69 @@ function buildTrainerGuide(g, side, openingKey, ply, seenPos) {
     : " Позиція веде до вирішальної переваги.";
   return { move: target, text: head + why + after };
 }
+const MAT_VAL = { p: 1, n: 3, b: 3, r: 5, q: 9 };
+const MAT_NAME = { p: "пішак", n: "кінь", b: "слон", r: "тура", q: "ферзь", k: "король" };
+const FULL_SET = { p: 8, n: 2, b: 2, r: 2, q: 1 };
+
+function computeMaterial(g, mySide) {
+  const count = { w: { p: 0, n: 0, b: 0, r: 0, q: 0 }, b: { p: 0, n: 0, b: 0, r: 0, q: 0 } };
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const p = g[r][c];
+    if (!p) continue;
+    const k = p.toLowerCase();
+    if (MAT_VAL[k]) count[white(p) ? "w" : "b"][k] += 1;
+  }
+  const opp = mySide === "w" ? "b" : "w";
+  const myLost = [], oppLost = [];
+  let myPts = 0, oppPts = 0;
+  for (const k of ["q", "r", "b", "n", "p"]) {
+    const ml = Math.max(0, FULL_SET[k] - count[mySide][k]);
+    const ol = Math.max(0, FULL_SET[k] - count[opp][k]);
+    for (let i = 0; i < ml; i++) myLost.push(MAT_NAME[k]);
+    for (let i = 0; i < ol; i++) oppLost.push(MAT_NAME[k]);
+    myPts += count[mySide][k] * MAT_VAL[k];
+    oppPts += count[opp][k] * MAT_VAL[k];
+  }
+  return { myLost, oppLost, diff: myPts - oppPts };
+}
+function analyzeMoveDetailed(prevG, nextG, side, m, seenPos) {
+  const opp = side === "w" ? "b" : "w";
+  const mvUci = sqName(m[0], m[1]) + "→" + sqName(m[2], m[3]);
+  const best = chooseBestEngineMove(prevG, side, "fast", seenPos);
+  const bestScore = best ? (() => {
+    const bg = copyG(prevG); stepPiece(bg, best);
+    return -quiesce(bg, opp, -99999, 99999, 2);
+  })() : 0;
+  const playedScore = -quiesce(nextG, opp, -99999, 99999, 2);
+  const drop = Math.max(0, bestScore - playedScore);
+  const grade = drop <= 25 ? "Відмінний хід"
+    : drop <= 75 ? "Хороший хід"
+    : drop <= 160 ? "Неточність"
+    : drop <= 320 ? "Помилка" : "Серйозна помилка";
+  const alt = best && (best[0] !== m[0] || best[1] !== m[1] || best[2] !== m[2] || best[3] !== m[3])
+    ? `Краща альтернатива: ${sqName(best[0], best[1])}→${sqName(best[2], best[3])}.`
+    : "Це один із найсильніших ходів у позиції.";
+  const isW = side === "w";
+  const myAtk = rawMoves(nextG, side).filter((x) => {
+    const t = nextG[x[2]][x[3]];
+    return t && white(t) !== isW && MAT_VAL[t.toLowerCase()];
+  });
+  const fromPiece = myAtk.filter((x) => x[0] === m[2] && x[1] === m[3]);
+  const tac = [];
+  if (kingInCheck(nextG, opp)) tac.push("матова/шахова атака на короля");
+  if (fromPiece.length >= 2) tac.push("вилка або подвійний удар");
+  const oppKing = opp === "w" ? "K" : "k";
+  if (myAtk.some((x) => nextG[x[2]][x[3]] === oppKing)) tac.push("прямий тиск або зв’язка по лінії короля");
+  const oppReply = chooseBestEngineMove(nextG, opp, "fast", seenPos);
+  const hanging = validMoves(nextG, opp).some((x) => x[2] === m[2] && x[3] === m[3]);
+  const risk = hanging
+    ? `Увага: фігура на ${sqName(m[2], m[3])} потрапляє під удар.`
+    : "Фігура не підставлена під пряме взяття.";
+  const kingWarn = kingInCheck(nextG, side) ? "Король у небезпеці!" : "Король захищений.";
+  const nextTxt = oppReply
+    ? `Ймовірна відповідь суперника: ${sqName(oppReply[0], oppReply[1])}→${sqName(oppReply[2], oppReply[3])}.`
+    : "У суперника немає легальних ходів.";
+  return `${grade} (${mvUci}). ${alt} ` +
+    (tac.length ? `Тактика: ${tac.join(", ")}. ` : "Позиційний маневр без прямої вилки. ") +
+    `${risk} ${kingWarn} ${nextTxt}`;
+}

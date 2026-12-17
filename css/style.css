@@ -156,3 +156,5 @@ button:active { transform: scale(0.96); }
 }
 .coach-box { animation: fadeSoft .2s ease; }
 .dot::after { transition: transform .15s ease, opacity .15s ease; }
+
+.mat-box { background: #1a212b; border: 1px solid #303a49; border-radius: 8px; padding: 7px 10px; font-size: 12px; line-height: 1.45; color: #e2e8f0; }
