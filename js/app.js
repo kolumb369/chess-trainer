@@ -259,15 +259,28 @@ function mkBtn(txt, active, fn) {
   b.onclick = fn;
   return b;
 }
+const AVATARS = [
+  { id: "sage", icon: "🧙", label: "Мудрець", need: 0, tier: "std" },
+  { id: "knight", icon: "♞", label: "Вершник", need: 0, tier: "std" },
+  { id: "rook", icon: "♜", label: "Башта", need: 0, tier: "std" },
+  { id: "queen", icon: "♛", label: "Ферзь (100)", need: 100, tier: "pts" },
+  { id: "crown", icon: "♚", label: "Корона (300)", need: 300, tier: "pts" },
+  { id: "prem", icon: "★", label: "Своє фото", need: 9999, tier: "prem" }
+];
+const BASE_RATING = [
+  { name: "Мудрець", pts: 240 },
+  { name: "Євген", pts: 120 },
+  { name: "Андрій", pts: 90 }
+];
 function renderMenuOrSettings(root) {
   const card = document.createElement("div");
   const curAv = AVATARS.find((a) => a.id === state.cfg.avatar) || AVATARS[0];
   card.className = "menu-card" + (state.screen === "menu" ? " menu-bg" : "");
   if (state.screen === "menu") {
     const avHtml = curAv.id === "sage"
-      ? `<img src="assets/avatar-main.png?v=39" alt="">`
+      ? `<img src="assets/avatar-main.png?v=40" alt="">`
       : curAv.icon;
-    card.innerHTML = `<img class="menu-bg-img" src="assets/menu-bg.png?v=39" alt=""><div class="avatar-ring">${avHtml}</div><h2 class="menu-title">Шаховий Тренер</h2><p class="menu-sub">${state.cfg.nickname || "Гравець"} · ${state.cfg.points || 0} очок</p>`;
+    card.innerHTML = `<img class="menu-bg-img" src="assets/menu-bg.png?v=40" alt=""><div class="avatar-ring">${avHtml}</div><h2 class="menu-title">Шаховий Тренер</h2><p class="menu-sub">${state.cfg.nickname || "Гравець"} · ${state.cfg.points || 0} очок</p>`;
     const play = mkBtn("Грати", true, () => { state.screen = "game"; render(); });
     play.className = "menu-btn-main";
     card.appendChild(play);
@@ -421,5 +434,5 @@ function render() {
   root.appendChild(coach);
   state.animateMove = false;
 }
-fetch("data/lessons.json?v=39").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
+fetch("data/lessons.json?v=40").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
 resetGame();
