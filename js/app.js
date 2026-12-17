@@ -2,37 +2,39 @@ const GLYPH = {
   K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙",
   k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟"
 };
+const MODES = ["bot", "solo", "trainer"];
+const MODE_UA = { bot: "Бот", solo: "Сам із собою", trainer: "Тренажер" };
+const LEVELS = ["easy", "medium", "hard"];
+const LEVEL_UA = { easy: "Новачок", medium: "Середній", hard: "Сильний" };
+const THEMES = ["classic", "oak", "diamond"];
+const THEME_UA = { classic: "Класика", oak: "Дуб", diamond: "Алмаз" };
+const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
 const state = {
-  version: "v18", lastBot: null,
-  grid: [],
-  turn: "w",
-  selected: null,
-  status: "Версія v18: твій хід (білі)"
+  version: "v19", mode: "bot", level: "medium", theme: "classic",
+  flipped: false, grid: [], turn: "w", selected: null,
+  lastMove: null, history: [], lessons: [], lessonIdx: 0,
+  status: "Версія v19: твій хід (білі)"
 };
 const inside = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
 const white = (p) => p !== "" && p === p.toUpperCase();
 const copyG = (g) => g.map((row) => row.slice());
 const sqName = (r, c) => "abcdefgh"[c] + (8 - r);
-
 function startGrid() {
   return [
     ["r","n","b","q","k","b","n","r"],
     ["p","p","p","p","p","p","p","p"],
-    ["","","","","","","",""],
-    ["","","","","","","",""],
-    ["","","","","","","",""],
-    ["","","","","","","",""],
+    ["","","","","","","",""],["","","","","","","",""],
+    ["","","","","","","",""],["","","","","","","",""],
     ["P","P","P","P","P","P","P","P"],
     ["R","N","B","Q","K","B","N","R"]
   ];
 }
 function stepPiece(g, m) {
-  const [sr, sc, tr, tc] = m;
-  let p = g[sr][sc];
-  g[sr][sc] = "";
-  if (p === "P" && tr === 0) p = "Q";
-  if (p === "p" && tr === 7) p = "q";
-  g[tr][tc] = p;
+  let p = g[m[0]][m[1]];
+  g[m[0]][m[1]] = "";
+  if (p === "P" && m[2] === 0) p = "Q";
+  if (p === "p" && m[2] === 7) p = "q";
+  g[m[2]][m[3]] = p;
 }
 function rawMoves(g, side) {
   const w = side === "w", out = [];
@@ -80,88 +82,145 @@ function rawMoves(g, side) {
   return out;
 }
 function kingInCheck(g, side) {
-  const king = side === "w" ? "K" : "k";
-  const opp = side === "w" ? "b" : "w";
+  const king = side === "w" ? "K" : "k", opp = side === "w" ? "b" : "w";
   let kr = -1, kc = -1;
-  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-    if (g[r][c] === king) { kr = r; kc = c; }
-  }
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (g[r][c] === king) { kr = r; kc = c; }
   return kr < 0 || rawMoves(g, opp).some((m) => m[2] === kr && m[3] === kc);
 }
-function validMoves(g, side) {
-  return rawMoves(g, side).filter((m) => {
-    const cg = copyG(g);
-    stepPiece(cg, m);
-    return !kingInCheck(cg, side);
-  });
+const validMoves = (g, side) => rawMoves(g, side).filter((m) => {
+  const cg = copyG(g); stepPiece(cg, m); return !kingInCheck(cg, side);
+});
+function scoreGrid(g, side) {
+  let s = 0;
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const p = g[r][c];
+    if (!p) continue;
+    const v = VAL[p.toLowerCase()] + (7 - Math.abs(r - 3.5) - Math.abs(c - 3.5)) * 0.05;
+    s += (white(p) === (side === "w")) ? v : -v;
+  }
+  return s;
 }
-function botBlackMove() {
-  const list = validMoves(state.grid, "b");
+function botMove(side) {
+  const list = validMoves(state.grid, side);
   if (!list.length) return null;
-  const val = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
-  let best = list[0], bestSc = -999;
-  for (const m of list) {
-    const cap = state.grid[m[2]][m[3]];
-    let sc = cap ? val[cap.toLowerCase()] * 10 : 0;
-    sc += (7 - Math.abs(m[2] - 3.5) - Math.abs(m[3] - 3.5)) * 0.3;
-    if (sc > bestSc) { bestSc = sc; best = m; }
+  let best = list[0], bestSc = -9999;
+  if (state.level === "easy") {
+    best = list[Math.floor(Math.random() * Math.min(list.length, 6))];
+  } else {
+    const opp = side === "w" ? "b" : "w";
+    for (const m of list) {
+      const g1 = copyG(state.grid); stepPiece(g1, m);
+      let sc = scoreGrid(g1, side);
+      if (state.level === "hard") {
+        const replies = validMoves(g1, opp);
+        sc = replies.length ? Math.min(...replies.map((rm) => {
+          const g2 = copyG(g1); stepPiece(g2, rm); return scoreGrid(g2, side);
+        })) : 500;
+      }
+      if (sc > bestSc) { bestSc = sc; best = m; }
+    }
   }
   stepPiece(state.grid, best);
-  state.lastBot = best;
+  state.lastMove = best;
   return sqName(best[0], best[1]) + sqName(best[2], best[3]);
 }
+function resetGame() {
+  state.grid = startGrid();
+  state.turn = "w";
+  state.selected = null;
+  state.lastMove = null;
+  state.history = [];
+  const les = state.lessons[state.lessonIdx];
+  state.status = state.mode === "trainer" && les
+    ? "Тренажер: " + les.title
+    : state.version + ": твій хід (білі)";
+  render();
+}
 function onTap(r, c) {
-  const w = state.turn === "w";
-  const cell = state.grid[r][c];
+  const w = state.turn === "w", cell = state.grid[r][c];
   if (!state.selected) {
     if (cell && white(cell) === w) { state.selected = [r, c]; render(); }
-    else { state.status = state.version + ": зараз хід " + (w ? "білих" : "чорних"); render(); }
     return;
   }
   const [sr, sc] = state.selected;
   state.selected = null;
-  if (cell && white(cell) === w) {
-    if (sr !== r || sc !== c) state.selected = [r, c];
-    render();
-    return;
-  }
-  const ok = validMoves(state.grid, state.turn).some(
-    (m) => m[0] === sr && m[1] === sc && m[2] === r && m[3] === c
-  );
-  if (!ok) {
-    state.status = state.version + ": ЗАБОРОНЕНО " + sqName(sr, sc) + " -> " + sqName(r, c);
-    render();
-    return;
-  }
+  if (cell && white(cell) === w) { if (sr !== r || sc !== c) state.selected = [r, c]; render(); return; }
+  const ok = validMoves(state.grid, state.turn).some((m) => m[0] === sr && m[1] === sc && m[2] === r && m[3] === c);
+  if (!ok) { state.status = "Заборонено: " + sqName(sr, sc) + " -> " + sqName(r, c); render(); return; }
+  state.history.push({ grid: copyG(state.grid), turn: state.turn, lastMove: state.lastMove });
   stepPiece(state.grid, [sr, sc, r, c]);
-  const myMove = sqName(sr, sc) + sqName(r, c);
-  const reply = botBlackMove();
-  state.turn = "w";
-  const left = validMoves(state.grid, "w").length;
-  state.status = state.version + ": ти " + myMove +
-    (reply ? " | чорні " + reply : (kingInCheck(state.grid, "b") ? " | МАТ!" : " | ПАТ!")) +
-    (reply && !left ? (kingInCheck(state.grid, "w") ? " | ТОБІ МАТ!" : " | ПАТ!") : "");
+  const mv = sqName(sr, sc) + sqName(r, c);
+  state.lastMove = [sr, sc, r, c];
+  if (state.mode === "solo") {
+    state.turn = w ? "b" : "w";
+    state.status = "Хід " + mv + " | далі " + (state.turn === "w" ? "білі" : "чорні");
+  } else {
+    const rep = botMove("b");
+    state.turn = "w";
+    const les = state.lessons[state.lessonIdx];
+    const hit = state.mode === "trainer" && les && (les.moves || []).find((x) => x.uci === mv);
+    state.status = (hit ? hit.label + ": " + hit.explain : "Ти: " + mv) + (rep ? " | Чорні: " + rep : " | Кінець партії");
+  }
   render();
+}
+function mkBtn(txt, active, fn) {
+  const b = document.createElement("button");
+  b.textContent = txt;
+  if (active) b.className = "active";
+  b.onclick = fn;
+  return b;
 }
 function render() {
   const root = document.getElementById("app");
-  root.innerHTML = `<p>${state.status}</p>`;
+  root.innerHTML = `<div class="hud">${state.status}</div>`;
+  const top = document.createElement("div");
+  top.className = "bar";
+  top.appendChild(mkBtn("Режим: " + MODE_UA[state.mode], true, () => {
+    state.mode = MODES[(MODES.indexOf(state.mode) + 1) % MODES.length];
+    resetGame();
+  }));
+  top.appendChild(mkBtn("Бот: " + LEVEL_UA[state.level], false, () => {
+    state.level = LEVELS[(LEVELS.indexOf(state.level) + 1) % LEVELS.length];
+    render();
+  }));
+  top.appendChild(mkBtn("Дошка: " + THEME_UA[state.theme], false, () => {
+    state.theme = THEMES[(THEMES.indexOf(state.theme) + 1) % THEMES.length];
+    render();
+  }));
+  root.appendChild(top);
   const dots = state.selected
     ? validMoves(state.grid, state.turn).filter((m) => m[0] === state.selected[0] && m[1] === state.selected[1])
     : [];
   const board = document.createElement("div");
-  board.className = "board theme-classic";
-  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+  board.className = "board theme-" + state.theme;
+  const order = state.flipped ? [7, 6, 5, 4, 3, 2, 1, 0] :;
+  order.forEach((r, ri) => order.forEach((c, ci) => {
     const sq = document.createElement("div");
     const sel = state.selected && state.selected[0] === r && state.selected[1] === c;
     const dot = dots.some((m) => m[2] === r && m[3] === c);
-    const lm = state.lastBot && ((state.lastBot[0] === r && state.lastBot[1] === c) || (state.lastBot[2] === r && state.lastBot[3] === c));
+    const lm = state.lastMove && ((state.lastMove[0] === r && state.lastMove[1] === c) || (state.lastMove[2] === r && state.lastMove[3] === c));
     sq.className = "sq " + ((r + c) % 2 ? "dark" : "light") + (sel ? " sel" : "") + (dot ? " dot" : "") + (lm ? " last" : "");
     sq.textContent = GLYPH[state.grid[r][c]] || "";
+    if (ci === 0) { const rk = document.createElement("span"); rk.className = "rk"; rk.textContent = String(8 - r); sq.appendChild(rk); }
+    if (ri === 7) { const fl = document.createElement("span"); fl.className = "fl"; fl.textContent = "abcdefgh"[c]; sq.appendChild(fl); }
     sq.onclick = () => onTap(r, c);
     board.appendChild(sq);
-  }
+  }));
   root.appendChild(board);
+  const bot = document.createElement("div");
+  bot.className = "bar-4";
+  bot.appendChild(mkBtn("Назад", false, () => {
+    const s = state.history.pop();
+    if (s) { state.grid = s.grid; state.turn = s.turn; state.lastMove = s.lastMove; state.selected = null; render(); }
+  }));
+  bot.appendChild(mkBtn("Повернути", state.flipped, () => { state.flipped = !state.flipped; render(); }));
+  bot.appendChild(mkBtn("Підказка", false, () => {
+    const les = state.lessons[state.lessonIdx];
+    state.status = les ? "Книга: " + les.hint : "Грай через центр (e4, d4, Nf3, c4).";
+    render();
+  }));
+  bot.appendChild(mkBtn("Заново", false, resetGame));
+  root.appendChild(bot);
 }
-state.grid = startGrid();
-render();
+fetch("data/lessons.json?v=19").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
+resetGame();
