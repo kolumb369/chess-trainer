@@ -60,16 +60,42 @@ function playMoveTone(isCapture) {
   try {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return;
-    const ctx = new Ctx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "triangle";
-    osc.frequency.value = isCapture ? 190 : 320;
-    gain.gain.value = 0.08;
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.06);
+    if (!state.audioCtx) state.audioCtx = new Ctx();
+    const ctx = state.audioCtx;
+    if (ctx.state === "suspended") ctx.resume();
+    const hit = (offset, bodyHz, clickHz, vol) => {
+      const t = ctx.currentTime + offset;
+      const osc = ctx.createOscillator();
+      const og = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(bodyHz, t);
+      osc.frequency.exponentialRampToValueAtTime(52, t + 0.055);
+      og.gain.setValueAtTime(vol, t);
+      og.gain.exponentialRampToValueAtTime(0.001, t + 0.065);
+      osc.connect(og); og.connect(ctx.destination);
+      osc.start(t); osc.stop(t + 0.07);
+      const len = Math.floor(ctx.sampleRate * 0.018);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const flt = ctx.createBiquadFilter();
+      flt.type = "bandpass";
+      flt.frequency.value = clickHz;
+      flt.Q.value = 3.2;
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(vol * 1.15, t);
+      ng.gain.exponentialRampToValueAtTime(0.001, t + 0.018);
+      src.connect(flt); flt.connect(ng); ng.connect(ctx.destination);
+      src.start(t);
+    };
+    if (isCapture) {
+      hit(0, 210, 1280, 0.24);
+      hit(0.052, 165, 940, 0.30);
+    } else {
+      hit(0, 175, 960, 0.26);
+    }
   } catch (_) {}
 }
 window.onerror = (m, s, l) => {
@@ -330,9 +356,9 @@ function renderMenuOrSettings(root) {
   const curAv = AVATARS.find((a) => a.id === state.cfg.avatar) || AVATARS[0];
   card.className = "menu-card" + (state.screen === "menu" ? " menu-bg" : "");
   if (state.screen === "menu") {
-    const avHtml = `<img src="assets/avatar-main.png?v=70" alt="">`;
+    const avHtml = `<img src="assets/avatar-main.png?v=71" alt="">`;
     const crown = `<svg class="mateus-crown" viewBox="0 0 36 20"><path fill="#e8c97a" d="M3 16L1 5l9 5 8-8 8 8 9-5-2 11z"/></svg>`;
-    card.innerHTML = `<img class="menu-bg-img" src="assets/menu-bg.png?v=70" alt=""><div class="mateus-brand"><div class="mateus-avatar">${avHtml}</div>${crown}<h2 class="menu-title">Mateus Chess</h2><p class="menu-sub">THINK. PLAN. WIN.</p><div class="mateus-rule">◆</div></div>`;
+    card.innerHTML = `<img class="menu-bg-img" src="assets/menu-bg.png?v=71" alt=""><div class="mateus-brand"><div class="mateus-avatar">${avHtml}</div>${crown}<h2 class="menu-title">Mateus Chess</h2><p class="menu-sub">THINK. PLAN. WIN.</p><div class="mateus-rule">◆</div></div>`;
     const list = document.createElement("div");
     list.className = "mateus-list";
     const items = [
@@ -626,5 +652,5 @@ function render() {
   syncClockDom();
   state.animateMove = false;
 }
-fetch("data/lessons.json?v=70").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
+fetch("data/lessons.json?v=71").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
 resetGame();
