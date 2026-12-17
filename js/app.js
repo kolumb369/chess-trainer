@@ -1,3 +1,7 @@
+window.onerror = (m, s, l) => {
+  const el = document.getElementById("app");
+  if (el) el.textContent = "JS error: " + m + " (line " + l + ")";
+};
 const GLYPH = {
   K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙",
   k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟"
@@ -10,10 +14,10 @@ const THEMES = ["classic", "oak", "diamond"];
 const THEME_UA = { classic: "Класика", oak: "Дуб", diamond: "Алмаз" };
 const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
 const state = {
-  version: "v20", seenPos: {}, mode: "bot", level: "medium", theme: "classic",
+  version: "v21", seenPos: {}, mode: "bot", level: "medium", theme: "classic",
   flipped: false, grid: [], turn: "w", selected: null,
   lastMove: null, history: [], lessons: [], lessonIdx: 0,
-  status: "Версія v20: твій хід (білі)"
+  status: "Версія v21: твій хід (білі)"
 };
 const inside = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
 const white = (p) => p !== "" && p === p.toUpperCase();
@@ -181,7 +185,7 @@ function render() {
     : [];
   const board = document.createElement("div");
   board.className = "board theme-" + state.theme;
-  const order = state.flipped ? [7, 6, 5, 4, 3, 2, 1, 0] :;
+  const order = state.flipped ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
   order.forEach((r, ri) => order.forEach((c, ci) => {
     const sq = document.createElement("div");
     const sel = state.selected && state.selected[0] === r && state.selected[1] === c;
@@ -210,5 +214,5 @@ function render() {
   bot.appendChild(mkBtn("Заново", false, resetGame));
   root.appendChild(bot);
 }
-fetch("data/lessons.json?v=20").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
+fetch("data/lessons.json?v=21").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
 resetGame();
