@@ -422,7 +422,7 @@ body.gfx-low *, body.gfx-low *::before, body.gfx-low *::after {
   margin-top: 14px;
 }
 
-/* v58-menu-fix */
+/* v59-menu-fix */
 body .menu-card.menu-bg > .mateus-avatar {
   position: relative !important;
   top: 0 !important;
@@ -453,7 +453,7 @@ body .menu-card.menu-bg .menu-title {
   filter: none !important;
 }
 
-/* v58-align-fix */
+/* v59-align-fix */
 body .menu-card.menu-bg > .mateus-avatar {
   display: grid !important;
   place-items: center !important;
@@ -482,7 +482,7 @@ body .menu-card.menu-bg .mateus-rule {
   justify-content: center !important;
 }
 
-/* v58-axis-fix */
+/* v59-axis-fix */
 body .menu-card.menu-bg .mateus-brand > .mateus-avatar {
   position: relative !important;
   top: 0 !important;
@@ -499,9 +499,9 @@ body .menu-card.menu-bg .mateus-brand > .mateus-avatar {
   z-index: 20 !important;
 }
 
-/* v58-match-ui */
+/* v59-match-ui */
 body.in-game {
-  background: #0d0a06 url("../assets/game-bg.png?v=58") center/cover no-repeat fixed !important;
+  background: #0d0a06 url("../assets/game-bg.png?v=59") center/cover no-repeat fixed !important;
   padding: 8px 10px !important;
 }
 .m-head {
@@ -581,7 +581,7 @@ body.in-game {
 .board-frame .board {
   border: 1px solid rgba(212, 175, 55, .65);
   border-radius: 4px;
-  background: #1b140d url("../assets/board-marble.png?v=58") center/100% 100% no-repeat;
+  background: #1b140d url("../assets/board-marble.png?v=59") center/100% 100% no-repeat;
   box-shadow: none;
 }
 .board-frame .board.theme-classic .light,
