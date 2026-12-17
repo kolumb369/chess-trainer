@@ -116,7 +116,7 @@ const OPENINGS = ["free", "london", "grob", "larsen", "french", "slav", "kid", "
 const THEME_UA = { classic: "Класика", oak: "Дуб", diamond: "Алмаз" };
 const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
 const state = {
-  version: "v34", screen: "menu", cfg: loadCfg(), seenPos: {}, mode: "bot", level: "medium", theme: "classic", botOpening: "free", chosenColor: "w", playerSide: "w", botPly: 0, playerPly: 0, busy: false, castle: cloneCastle(FRESH_CASTLE), ep: null,
+  version: "v34", screen: "menu", prevScreen: "menu", cfg: loadCfg(), seenPos: {}, mode: "bot", level: "medium", theme: "classic", botOpening: "free", chosenColor: "w", playerSide: "w", botPly: 0, playerPly: 0, busy: false, castle: cloneCastle(FRESH_CASTLE), ep: null,
   flipped: false, grid: [], turn: "w", selected: null,
   lastMove: null, gameOver: false, clockW: 600, clockB: 600, lastTickMs: Date.now(), animateMove: false, lastActionKey: "", hintMove: null, threatMoves: [], coachText: "Натисни «Підказка» у будь-який момент партії — отримаєш хід і розбір позиції.", history: [], lessons: [], lessonIdx: 0,
   status: "Версія v34: твій хід (білі)"
@@ -355,11 +355,11 @@ const BASE_RATING = [
 function renderMenuOrSettings(root) {
   const card = document.createElement("div");
   const curAv = AVATARS.find((a) => a.id === state.cfg.avatar) || AVATARS[0];
-  card.className = "menu-card" + (state.screen === "menu" ? " menu-bg" : "");
+  card.className = "menu-card" + (state.screen === "menu" ? " menu-bg" : " sub-gold");
   if (state.screen === "menu") {
-    const avHtml = `<img src="assets/avatar-main.png?v=75" alt="">`;
+    const avHtml = `<img src="assets/avatar-main.png?v=76" alt="">`;
     const crown = `<svg class="mateus-crown" viewBox="0 0 36 20"><path fill="#e8c97a" d="M3 16L1 5l9 5 8-8 8 8 9-5-2 11z"/></svg>`;
-    card.innerHTML = `<img class="menu-bg-img" src="assets/menu-bg.png?v=75" alt=""><div class="mateus-brand"><div class="mateus-avatar">${avHtml}</div>${crown}<h2 class="menu-title">Mateus Chess</h2><p class="menu-sub">THINK. PLAN. WIN.</p><div class="mateus-rule">◆</div></div>`;
+    card.innerHTML = `<img class="menu-bg-img" src="assets/menu-bg.png?v=76" alt=""><div class="mateus-brand"><div class="mateus-avatar">${avHtml}</div>${crown}<h2 class="menu-title">Mateus Chess</h2><p class="menu-sub">THINK. PLAN. WIN.</p><div class="mateus-rule">◆</div></div>`;
     const list = document.createElement("div");
     list.className = "mateus-list";
     const items = [
@@ -368,8 +368,8 @@ function renderMenuOrSettings(root) {
       ["M4 18h3v-6H4zm6 0h3V9h-3zm6 0h3V5h-3z", "Тренування", false, () => { state.mode = "trainer"; state.screen = "game"; resetGame(); }],
       ["M4 4h16v14H6l-2 2z", "Сам із собою", false, () => { state.mode = "solo"; state.screen = "game"; resetGame(); }],
       ["M4 5h7v14H4zm9 0h7v14h-7z", "Дебюти", false, () => { state.mode = "trainer"; state.drawerOpen = true; state.screen = "game"; resetGame(); }],
-      ["M6 4h12v4a6 6 0 0 1-12 0zm4 12h4v3h-4z", "Рейтинг", false, () => { state.screen = "rating"; render(); }],
-      ["M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0-5l2 2 3-1 1 3 3 1-1 3 1 3-3 1-1 3-3-1-2 2-2-2-3 1-1-3-3-1 1-3-1-3 3-1 1-3 3 1z", "Налаштування", false, () => { state.screen = "settings"; render(); }]
+      ["M6 4h12v4a6 6 0 0 1-12 0zm4 12h4v3h-4z", "Рейтинг", false, () => { state.prevScreen = "menu"; state.screen = "rating"; render(); }],
+      ["M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0-5l2 2 3-1 1 3 3 1-1 3 1 3-3 1-1 3-3-1-2 2-2-2-3 1-1-3-3-1 1-3-1-3 3-1 1-3 3 1z", "Налаштування", false, () => { state.prevScreen = "menu"; state.screen = "settings"; render(); }]
     ];
     items.forEach(([pathD, txt, act, fn]) => {
       const b = document.createElement("button");
@@ -380,7 +380,7 @@ function renderMenuOrSettings(root) {
     });
     card.appendChild(list);
   } else if (state.screen === "rating") {
-    card.innerHTML = `<h2 class="menu-title">Рейтинг гравців</h2><p class="menu-sub">Більше очок відкриють нові аватарки; у Premium — своє фото й усі дошки</p>`;
+    card.innerHTML = `<h2 class="menu-title">Рейтинг</h2><p class="menu-sub">Більше очок відкриють нові аватарки; у Premium — своє фото й усі дошки</p>`;
     const rows = [...BASE_RATING, { name: state.cfg.nickname || "Гравець", pts: state.cfg.points || 0 }]
       .sort((a, b) => b.pts - a.pts);
     rows.forEach((r, idx) => {
@@ -389,7 +389,9 @@ function renderMenuOrSettings(root) {
       div.textContent = `${idx + 1}. ${r.name} — ${r.pts} очок`;
       card.appendChild(div);
     });
-    card.appendChild(mkBtn("Назад у меню", true, () => { state.screen = "menu"; render(); }));
+    const back = mkBtn("Назад у меню", true, () => { state.screen = "menu"; render(); });
+    back.className = "mateus-item active";
+    card.appendChild(back);
   } else {
     card.innerHTML = `<h2 class="menu-title">Налаштування</h2>`;
     const lbl = document.createElement("label");
@@ -406,29 +408,36 @@ function renderMenuOrSettings(root) {
     avBox.className = "av-grid";
     AVATARS.forEach((a) => {
       const unlocked = a.tier === "std" || (a.tier === "pts" && (state.cfg.points || 0) >= a.need);
-      const b = mkBtn(a.icon + " " + a.label, state.cfg.avatar === a.id, () => {
+      const act = state.cfg.avatar === a.id;
+      const b = mkBtn(a.icon + " " + a.label, act, () => {
         if (!unlocked) return;
         state.cfg.avatar = a.id;
         saveCfg(state.cfg);
         render();
       });
-      if (!unlocked) b.classList.add("av-lock");
+      b.className = "mateus-item" + (act ? " active" : "") + (!unlocked ? " av-lock" : "");
       avBox.appendChild(b);
     });
     card.appendChild(avBox);
-    card.appendChild(mkBtn("Звук: " + (state.cfg.sound ? "Увімкнено" : "Вимкнено"), state.cfg.sound, () => {
+    const addOpt = (txt, act, fn) => {
+      const b = mkBtn(txt, act, fn);
+      b.className = "mateus-item" + (act ? " active" : "");
+      card.appendChild(b);
+    };
+    addOpt("Звук: " + (state.cfg.sound ? "Увімкнено" : "Вимкнено"), state.cfg.sound, () => {
       state.cfg.sound = !state.cfg.sound; saveCfg(state.cfg); render();
-    }));
-    card.appendChild(mkBtn("Графіка: " + (state.cfg.graphics === "high" ? "Висока (3D + анімації)" : "Економна"), state.cfg.graphics === "high", () => {
+    });
+    addOpt("Графіка: " + (state.cfg.graphics === "high" ? "Висока (3D + анімації)" : "Економна"), state.cfg.graphics === "high", () => {
       state.cfg.graphics = state.cfg.graphics === "high" ? "low" : "high"; saveCfg(state.cfg); render();
-    }));
-    card.appendChild(mkBtn("Координати a–h / 1–8: " + (state.cfg.coords ? "Так" : "Ні"), state.cfg.coords, () => {
+    });
+    addOpt("Координати a–h / 1–8: " + (state.cfg.coords ? "Так" : "Ні"), state.cfg.coords, () => {
       state.cfg.coords = !state.cfg.coords; saveCfg(state.cfg); render();
-    }));
-    card.appendChild(mkBtn("Автопідказки в тренажері: " + (state.cfg.autoHint ? "Так" : "Ні"), state.cfg.autoHint, () => {
+    });
+    addOpt("Автопідказки в тренажері: " + (state.cfg.autoHint ? "Так" : "Ні"), state.cfg.autoHint, () => {
       state.cfg.autoHint = !state.cfg.autoHint; saveCfg(state.cfg); render();
-    }));
-    card.appendChild(mkBtn("Назад у меню", true, () => { state.screen = "menu"; render(); }));
+    });
+    const backLbl = state.prevScreen === "game" ? "Назад до партії" : "Назад у меню";
+    addOpt(backLbl, true, () => { state.screen = state.prevScreen || "menu"; render(); });
   }
   root.appendChild(card);
 }
@@ -456,7 +465,7 @@ function render() {
   hRight.className = "m-head-right";
   const drBtn = mkBtn("☰", state.drawerOpen, () => { state.drawerOpen = !state.drawerOpen; render(); });
   drBtn.className = "m-icon-btn";
-  const stBtn = mkBtn("⚙", false, () => { state.drawerOpen = false; state.screen = "settings"; render(); });
+  const stBtn = mkBtn("⚙", false, () => { state.drawerOpen = false; state.prevScreen = "game"; state.screen = "settings"; render(); });
   stBtn.className = "m-icon-btn";
   hRight.appendChild(drBtn);
   hRight.appendChild(stBtn);
@@ -653,5 +662,5 @@ function render() {
   syncClockDom();
   state.animateMove = false;
 }
-fetch("data/lessons.json?v=75").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
+fetch("data/lessons.json?v=76").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
 resetGame();
