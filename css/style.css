@@ -422,7 +422,7 @@ body.gfx-low *, body.gfx-low *::before, body.gfx-low *::after {
   margin-top: 14px;
 }
 
-/* v55-menu-fix */
+/* v56-menu-fix */
 body .menu-card.menu-bg > .mateus-avatar {
   position: relative !important;
   top: 0 !important;
@@ -453,7 +453,7 @@ body .menu-card.menu-bg .menu-title {
   filter: none !important;
 }
 
-/* v55-align-fix */
+/* v56-align-fix */
 body .menu-card.menu-bg > .mateus-avatar {
   display: grid !important;
   place-items: center !important;
@@ -480,4 +480,21 @@ body .menu-card.menu-bg .mateus-rule {
   margin: 5px auto 0 !important;
   width: 100% !important;
   justify-content: center !important;
+}
+
+/* v56-axis-fix */
+body .menu-card.menu-bg .mateus-brand > .mateus-avatar {
+  position: relative !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: auto !important;
+  margin: 0 auto 6px !important;
+  width: 56px !important;
+  height: 56px !important;
+  display: grid !important;
+  place-items: center !important;
+  font-size: 26px !important;
+  line-height: 1 !important;
+  color: #f6dc92 !important;
+  z-index: 20 !important;
 }
