@@ -422,7 +422,7 @@ body.gfx-low *, body.gfx-low *::before, body.gfx-low *::after {
   margin-top: 14px;
 }
 
-/* v62-menu-fix */
+/* v63-menu-fix */
 body .menu-card.menu-bg > .mateus-avatar {
   position: relative !important;
   top: 0 !important;
@@ -453,7 +453,7 @@ body .menu-card.menu-bg .menu-title {
   filter: none !important;
 }
 
-/* v62-align-fix */
+/* v63-align-fix */
 body .menu-card.menu-bg > .mateus-avatar {
   display: grid !important;
   place-items: center !important;
@@ -482,7 +482,7 @@ body .menu-card.menu-bg .mateus-rule {
   justify-content: center !important;
 }
 
-/* v62-axis-fix */
+/* v63-axis-fix */
 body .menu-card.menu-bg .mateus-brand > .mateus-avatar {
   position: relative !important;
   top: 0 !important;
@@ -499,9 +499,9 @@ body .menu-card.menu-bg .mateus-brand > .mateus-avatar {
   z-index: 20 !important;
 }
 
-/* v62-match-ui */
+/* v63-match-ui */
 body.in-game {
-  background: #0d0a06 url("../assets/game-bg.png?v=62") center/cover no-repeat fixed !important;
+  background: #0d0a06 url("../assets/game-bg.png?v=63") center/cover no-repeat fixed !important;
   padding: 8px 10px !important;
 }
 .m-head {
@@ -581,7 +581,7 @@ body.in-game {
 .board-frame .board {
   border: 1px solid rgba(212, 175, 55, .65);
   border-radius: 4px;
-  background: #1b140d url("../assets/board-marble.png?v=62") center/100% 100% no-repeat;
+  background: #1b140d url("../assets/board-marble.png?v=63") center/100% 100% no-repeat;
   box-shadow: none;
 }
 .board-frame .board.theme-classic .light,
@@ -601,7 +601,7 @@ body.in-game {
 }
 .act-btn svg { width: 16px; height: 16px; stroke: #e8c97a; fill: none; stroke-width: 1.8; }
 
-/* v62-match-polish */
+/* v63-match-polish */
 body.in-game .board-frame .board {
   background-size: 117% 117% !important;
   background-position: center center !important;
@@ -628,7 +628,7 @@ body.in-game .m-logo-sub {
   text-shadow: 0 1px 6px rgba(0, 0, 0, .95) !important;
 }
 
-/* v62-drawer-fix */
+/* v63-drawer-fix */
 .drawer-backdrop {
   position: fixed !important;
   inset: 0 !important;
@@ -673,7 +673,7 @@ body.in-game .hint-sq {
   background-color: rgba(246, 220, 146, 0.24) !important;
 }
 
-/* v62-lock-and-frames */
+/* v63-lock-and-frames */
 html:has(body.in-game),
 body.in-game {
   margin: 0 !important;
@@ -728,4 +728,40 @@ body.in-game .coach-box {
   font-size: 11.5px !important;
   line-height: 1.3 !important;
   padding: 6px 9px !important;
+}
+
+/* v63-fit-height */
+html:has(body.in-game),
+body.in-game {
+  padding: 4px 8px !important;
+  overscroll-behavior: none !important;
+}
+body.in-game #app {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  align-items: stretch !important;
+  gap: 4px !important;
+  height: calc(100dvh - 8px) !important;
+  max-height: calc(100dvh - 8px) !important;
+}
+body.in-game .m-icon-btn { height: 32px !important; }
+body.in-game .m-head-right .m-icon-btn { width: 32px !important; }
+body.in-game .m-logo-title { font-size: 15px !important; line-height: 1.05 !important; }
+body.in-game .m-logo-sub { font-size: 6.5px !important; }
+body.in-game .p-card { padding: 4px 8px !important; border-radius: 10px !important; }
+body.in-game .p-badge { width: 28px !important; height: 28px !important; font-size: 14px !important; }
+body.in-game .board-frame {
+  width: min(100%, 364px, calc(100dvh - 268px)) !important;
+  margin: 0 auto !important;
+  padding: 4px 6px 3px 3px !important;
+}
+body.in-game .act-btn { padding: 4px 2px !important; font-size: 9px !important; }
+body.in-game .act-btn svg { width: 14px !important; height: 14px !important; }
+body.in-game .coach-box {
+  min-height: 44px !important;
+  max-height: 62px !important;
+  padding: 5px 8px !important;
+  font-size: 11px !important;
+  line-height: 1.25 !important;
 }
