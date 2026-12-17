@@ -136,6 +136,13 @@ function chooseBestEngineMove(g, side, level, seenPos) {
     const ng = copyG(g);
     stepPiece(ng, m);
     let val = -negamax(ng, opp, depth - 1, -99999, 99999, 1);
+    const movedV = ENG_VAL[ng[m[2]][m[3]].toLowerCase()] || 0;
+    const foeAtk = attackersOfSquare(ng, m[2], m[3], opp);
+    if (foeAtk.length) {
+      const myDef = isSquareDefendedBy(ng, m[2], m[3], side);
+      const minFoe = Math.min(...foeAtk.map((a) => ENG_VAL[a.piece.toLowerCase()]));
+      if (!myDef || minFoe < movedV) val -= movedV * 0.85;
+    }
     const rep = (seenPos && seenPos[posKey(ng, opp)]) || 0;
     if (rep > 0) val -= rep * 95;
     if (level === "easy") val += (Math.random() - 0.5) * 140;
