@@ -422,7 +422,7 @@ body.gfx-low *, body.gfx-low *::before, body.gfx-low *::after {
   margin-top: 14px;
 }
 
-/* v60-menu-fix */
+/* v61-menu-fix */
 body .menu-card.menu-bg > .mateus-avatar {
   position: relative !important;
   top: 0 !important;
@@ -453,7 +453,7 @@ body .menu-card.menu-bg .menu-title {
   filter: none !important;
 }
 
-/* v60-align-fix */
+/* v61-align-fix */
 body .menu-card.menu-bg > .mateus-avatar {
   display: grid !important;
   place-items: center !important;
@@ -482,7 +482,7 @@ body .menu-card.menu-bg .mateus-rule {
   justify-content: center !important;
 }
 
-/* v60-axis-fix */
+/* v61-axis-fix */
 body .menu-card.menu-bg .mateus-brand > .mateus-avatar {
   position: relative !important;
   top: 0 !important;
@@ -499,9 +499,9 @@ body .menu-card.menu-bg .mateus-brand > .mateus-avatar {
   z-index: 20 !important;
 }
 
-/* v60-match-ui */
+/* v61-match-ui */
 body.in-game {
-  background: #0d0a06 url("../assets/game-bg.png?v=60") center/cover no-repeat fixed !important;
+  background: #0d0a06 url("../assets/game-bg.png?v=61") center/cover no-repeat fixed !important;
   padding: 8px 10px !important;
 }
 .m-head {
@@ -581,7 +581,7 @@ body.in-game {
 .board-frame .board {
   border: 1px solid rgba(212, 175, 55, .65);
   border-radius: 4px;
-  background: #1b140d url("../assets/board-marble.png?v=60") center/100% 100% no-repeat;
+  background: #1b140d url("../assets/board-marble.png?v=61") center/100% 100% no-repeat;
   box-shadow: none;
 }
 .board-frame .board.theme-classic .light,
@@ -601,7 +601,7 @@ body.in-game {
 }
 .act-btn svg { width: 16px; height: 16px; stroke: #e8c97a; fill: none; stroke-width: 1.8; }
 
-/* v60-match-polish */
+/* v61-match-polish */
 body.in-game .board-frame .board {
   background-size: 117% 117% !important;
   background-position: center center !important;
@@ -626,4 +626,49 @@ body.in-game .coach-box {
 body.in-game .m-logo-sub {
   color: #f3e2b8 !important;
   text-shadow: 0 1px 6px rgba(0, 0, 0, .95) !important;
+}
+
+/* v61-drawer-fix */
+.drawer-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  background: rgba(0, 0, 0, 0.66) !important;
+  z-index: 900 !important;
+}
+.drawer-panel {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  bottom: 0 !important;
+  width: min(86vw, 320px) !important;
+  background: linear-gradient(180deg, #1f180f, #110d08) !important;
+  border-right: 2px solid #d4af37 !important;
+  padding: 14px 12px 24px !important;
+  overflow-y: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  z-index: 901 !important;
+}
+.drawer-sec {
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #e8c97a;
+  margin-top: 2px;
+}
+.drawer-panel button {
+  background: rgba(34, 25, 15, .94) !important;
+  border: 1px solid rgba(212, 175, 55, .48) !important;
+  color: #f6ead0 !important;
+  padding: 8px 6px !important;
+}
+.drawer-panel button.active {
+  background: linear-gradient(90deg, #8e1414, #520d0d) !important;
+  border-color: #f6dc92 !important;
+  color: #fff8e1 !important;
+}
+body.in-game .hint-sq {
+  box-shadow: inset 0 0 0 3px #f6dc92 !important;
+  background-color: rgba(246, 220, 146, 0.24) !important;
 }

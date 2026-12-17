@@ -277,9 +277,9 @@ function renderMenuOrSettings(root) {
   const curAv = AVATARS.find((a) => a.id === state.cfg.avatar) || AVATARS[0];
   card.className = "menu-card" + (state.screen === "menu" ? " menu-bg" : "");
   if (state.screen === "menu") {
-    const avHtml = `<img src="assets/avatar-main.png?v=60" alt="">`;
+    const avHtml = `<img src="assets/avatar-main.png?v=61" alt="">`;
     const crown = `<svg class="mateus-crown" viewBox="0 0 36 20"><path fill="#e8c97a" d="M3 16L1 5l9 5 8-8 8 8 9-5-2 11z"/></svg>`;
-    card.innerHTML = `<img class="menu-bg-img" src="assets/menu-bg.png?v=60" alt=""><div class="mateus-brand"><div class="mateus-avatar">${avHtml}</div>${crown}<h2 class="menu-title">Mateus Chess</h2><p class="menu-sub">THINK. PLAN. WIN.</p><div class="mateus-rule">◆</div></div>`;
+    card.innerHTML = `<img class="menu-bg-img" src="assets/menu-bg.png?v=61" alt=""><div class="mateus-brand"><div class="mateus-avatar">${avHtml}</div>${crown}<h2 class="menu-title">Mateus Chess</h2><p class="menu-sub">THINK. PLAN. WIN.</p><div class="mateus-rule">◆</div></div>`;
     const list = document.createElement("div");
     list.className = "mateus-list";
     const items = [
@@ -358,6 +358,7 @@ function matchSvg(d) {
 function render() {
   document.body.classList.toggle("gfx-low", state.cfg.graphics === "low");
   document.body.classList.toggle("in-game", state.screen === "game");
+  document.querySelectorAll(".drawer-backdrop, .drawer-panel").forEach((el) => el.remove());
   const root = document.getElementById("app");
   root.innerHTML = PIECE_DEFS;
   if (state.screen !== "game") { renderMenuOrSettings(root); return; }
@@ -472,36 +473,93 @@ function render() {
     const back = document.createElement("div");
     back.className = "drawer-backdrop";
     back.onclick = () => { state.drawerOpen = false; render(); };
-    root.appendChild(back);
+    document.body.appendChild(back);
+
     const panel = document.createElement("div");
     panel.className = "drawer-panel";
-    panel.appendChild(mkBtn("Закрити ✕", true, () => { state.drawerOpen = false; render(); }));
+    panel.appendChild(mkBtn("Закрити меню ✕", true, () => { state.drawerOpen = false; render(); }));
+
+    const st = document.createElement("div");
+    st.className = "hud";
+    st.textContent = state.status;
+    panel.appendChild(st);
+
+    const s1 = document.createElement("div");
+    s1.className = "drawer-sec";
+    s1.textContent = "Режим, бот і дошка";
+    panel.appendChild(s1);
     const top = document.createElement("div");
     top.className = "bar";
-    top.appendChild(mkBtn("Режим: " + MODE_UA[state.mode], true, () => { state.mode = MODES[(MODES.indexOf(state.mode) + 1) % MODES.length]; resetGame(); }));
-    top.appendChild(mkBtn("Бот: " + LEVEL_UA[state.level], false, () => { state.level = LEVELS[(LEVELS.indexOf(state.level) + 1) % LEVELS.length]; render(); }));
-    top.appendChild(mkBtn("Дошка: " + THEME_UA[state.theme], false, () => { state.theme = THEMES[(THEMES.indexOf(state.theme) + 1) % THEMES.length]; render(); }));
+    top.appendChild(mkBtn("Режим: " + MODE_UA[state.mode], true, () => {
+      state.mode = MODES[(MODES.indexOf(state.mode) + 1) % MODES.length];
+      resetGame();
+    }));
+    top.appendChild(mkBtn("Бот: " + LEVEL_UA[state.level], false, () => {
+      state.level = LEVELS[(LEVELS.indexOf(state.level) + 1) % LEVELS.length];
+      render();
+    }));
+    top.appendChild(mkBtn("Дошка: " + THEME_UA[state.theme], false, () => {
+      state.theme = THEMES[(THEMES.indexOf(state.theme) + 1) % THEMES.length];
+      render();
+    }));
     panel.appendChild(top);
-    const opBar = document.createElement("div");
-    opBar.className = "bar-4";
-    OPENINGS.forEach((key) => opBar.appendChild(mkBtn(BOT_OPENINGS[key].name, state.botOpening === key, () => { state.botOpening = key; resetGame(); })));
-    panel.appendChild(opBar);
+    const s2 = document.createElement("div");
+    s2.className = "drawer-sec";
+    s2.textContent = "Дебюти та схеми (білі)";
+    panel.appendChild(s2);
+    const wBar = document.createElement("div");
+    wBar.className = "bar-4";
+    ["free", "london", "grob", "larsen"].forEach((key) =>
+      wBar.appendChild(mkBtn(BOT_OPENINGS[key].name, state.botOpening === key, () => {
+        state.botOpening = key;
+        state.drawerOpen = false;
+        resetGame();
+      }))
+    );
+    panel.appendChild(wBar);
+
+    const s3 = document.createElement("div");
+    s3.className = "drawer-sec";
+    s3.textContent = "Захисти бота (чорні, з 2-го ходу)";
+    panel.appendChild(s3);
+    const bBar = document.createElement("div");
+    bBar.className = "bar-4";
+    ["french", "slav", "kid", "modern"].forEach((key) =>
+      bBar.appendChild(mkBtn(BOT_OPENINGS[key].name, state.botOpening === key, () => {
+        state.botOpening = key;
+        state.drawerOpen = false;
+        resetGame();
+      }))
+    );
+    panel.appendChild(bBar);
+
+    const s4 = document.createElement("div");
+    s4.className = "drawer-sec";
+    s4.textContent = "Колір і дошка";
+    panel.appendChild(s4);
     const colBar = document.createElement("div");
     colBar.className = "bar";
-    colBar.appendChild(mkBtn("Грати за білих", state.chosenColor === "w", () => { state.chosenColor = "w"; resetGame(); }));
-    colBar.appendChild(mkBtn("Грати за чорних", state.chosenColor === "b", () => { state.chosenColor = "b"; resetGame(); }));
-    colBar.appendChild(mkBtn("Повернути дошку", state.flipped, () => { state.flipped = !state.flipped; render(); }));
+    colBar.appendChild(mkBtn("За білих", state.chosenColor === "w", () => { state.chosenColor = "w"; state.drawerOpen = false; resetGame(); }));
+    colBar.appendChild(mkBtn("За чорних", state.chosenColor === "b", () => { state.chosenColor = "b"; state.drawerOpen = false; resetGame(); }));
+    colBar.appendChild(mkBtn("Повернути", state.flipped, () => { state.flipped = !state.flipped; render(); }));
     panel.appendChild(colBar);
+
     const mat = computeMaterial(state.grid, state.playerSide);
     const matBox = document.createElement("div");
     matBox.className = "mat-box";
     const bal = mat.diff > 0 ? `+${mat.diff} на мою користь` : mat.diff < 0 ? `${mat.diff} (перевага суперника)` : "0 (рівність)";
     matBox.textContent = `Мої втрати: ${mat.myLost.length ? mat.myLost.join(", ") : "немає"} | Втрати суперника: ${mat.oppLost.length ? mat.oppLost.join(", ") : "немає"} | Баланс: ${bal}`;
     panel.appendChild(matBox);
-    panel.appendChild(mkBtn("Заново", false, () => { state.drawerOpen = false; resetGame(); }));
-    root.appendChild(panel);
+
+    const navBar = document.createElement("div");
+    navBar.className = "bar";
+    navBar.appendChild(mkBtn("Далі схема", false, () => { state.botOpening = OPENINGS[(OPENINGS.indexOf(state.botOpening) + 1) % OPENINGS.length]; resetGame(); }));
+    navBar.appendChild(mkBtn("Заново", false, () => { state.drawerOpen = false; resetGame(); }));
+    navBar.appendChild(mkBtn("Меню", false, () => { state.drawerOpen = false; state.screen = "menu"; render(); }));
+    panel.appendChild(navBar);
+    document.body.appendChild(panel);
   }
   state.animateMove = false;
 }
-fetch("data/lessons.json?v=60").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
+fetch("data/lessons.json?v=61").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
 resetGame();
