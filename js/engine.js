@@ -492,3 +492,35 @@ function pickBlackOpeningMove(g, openingKey, blackPly) {
   const hit = validMoves(g, "b").find((m) => sqName(m[0], m[1]) + sqName(m[2], m[3]) === item.uci);
   return hit ? { move: hit, note: item.note } : null;
 }
+function computeCoachArrows(g, side, seenPos) {
+  const opp = side === "w" ? "b" : "w";
+  const good = chooseBestEngineMove(g, side, "hint", seenPos);
+  const threat = chooseBestEngineMove(g, opp, "fast", seenPos);
+  let why = "";
+  if (good) {
+    const [sr, sc, tr, tc] = good;
+    const p = g[sr][sc];
+    const cap = g[tr][tc];
+    const ng = copyG(g);
+    stepPiece(ng, good);
+    const hits = rawMoves(ng, side)
+      .filter((m) => m[0] === tr && m[1] === tc && ng[m[2]][m[3]] && white(ng[m[2]][m[3]]) !== (side === "w"))
+      .map((m) => `${MAT_NAME[ng[m[2]][m[3]].toLowerCase()]} ${sqName(m[2], m[3])}`);
+    const wasHit = rawMoves(g, opp).some((m) => m[2] === sr && m[3] === sc);
+    const goals = [];
+    if (cap) goals.push(`забирає ${MAT_NAME[cap.toLowerCase()]} на ${sqName(tr, tc)}`);
+    if (wasHit) goals.push(`виводить ${MAT_NAME[p.toLowerCase()]} з-під удару`);
+    if (hits.length) goals.push(`створює удар на ${hits.slice(0, 2).join(" і ")}`);
+    if (kingInCheck(ng, opp)) goals.push("дає шах королю");
+    why = `${MAT_NAME[p.toLowerCase()]} ${sqName(sr, sc)}→${sqName(tr, tc)}: ` +
+      (goals.length ? goals.join(", ") : `займає поле ${sqName(tr, tc)} і покращує активність`) + ".";
+  }
+  if (threat) {
+    const tp = g[threat[0]][threat[1]];
+    const tcap = g[threat[2]][threat[3]];
+    const tName = tp ? MAT_NAME[tp.toLowerCase()] : "фігура";
+    const tGoal = tcap ? `б’є ${MAT_NAME[tcap.toLowerCase()]} на ${sqName(threat[2], threat[3])}` : `тисне на ${sqName(threat[2], threat[3])}`;
+    why += ` Загроза (червона стрілка): ${tName} ${sqName(threat[0], threat[1])}→${sqName(threat[2], threat[3])} (${tGoal}).`;
+  }
+  return { good, threat, why: why.trim() };
+}
