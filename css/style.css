@@ -199,3 +199,12 @@ body.gfx-low *, body.gfx-low *::before, body.gfx-low *::after {
   background-size: cover;
   background-position: center;
 }
+
+.menu-card.menu-bg { position: relative; overflow: hidden; }
+.menu-card.menu-bg > *:not(.menu-bg-img) { position: relative; z-index: 2; }
+.menu-bg-img {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: center top;
+  opacity: 0.58; z-index: 1; pointer-events: none;
+}
+.avatar-ring img { width: 100%; height: 100%; object-fit: cover; display: block; }
