@@ -81,7 +81,7 @@ function render() {
   root.appendChild(top);
   const board = document.createElement("div");
   board.className = "board theme-" + state.theme;
-  const order = state.flipped ? [7, 6, 5, 4, 3, 2, 1, 0] :;
+  const order = state.flipped ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
   order.forEach((r) => order.forEach((c) => {
     const sq = document.createElement("div");
     const sel = state.selected && state.selected[0] === r && state.selected[1] === c;
@@ -112,6 +112,6 @@ function render() {
   nav.appendChild(btn("Наступний урок", false, () => loadLesson(state.idx + 1)));
   root.appendChild(nav);
 }
-fetch("data/lessons.json?v=3")
+fetch("data/lessons.json?v=4")
   .then((r) => r.json())
   .then((list) => { state.lessons = list; loadLesson(0); });
