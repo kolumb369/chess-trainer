@@ -385,3 +385,28 @@ body.gfx-low *, body.gfx-low *::before, body.gfx-low *::after {
 }
 .m-ico { width: 17px; height: 17px; flex: 0 0 17px; fill: #e8c97a; display: block; }
 .m-arrow { margin-left: auto; color: #f6dc92; font-size: 11px; }
+
+.menu-card.menu-bg > .mateus-avatar {
+  position: fixed;
+  top: 14px;
+  left: 22px;
+  right: auto;
+  margin: 0;
+  width: 56px;
+  height: 56px;
+  z-index: 12;
+}
+.menu-card.menu-bg > .mateus-brand {
+  margin-top: 62px;
+  margin-left: 22px;
+}
+.menu-card.menu-bg .menu-title {
+  font-family: "Cinzel", Georgia, serif;
+  font-weight: 800;
+  font-size: 28px;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+}
+.menu-card.menu-bg .mateus-list {
+  margin-top: 14px;
+}
