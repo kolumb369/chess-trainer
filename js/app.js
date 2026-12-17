@@ -15,10 +15,10 @@ const OPENINGS = ["free", "london", "grob", "larsen"];
 const THEME_UA = { classic: "Класика", oak: "Дуб", diamond: "Алмаз" };
 const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
 const state = {
-  version: "v30", seenPos: {}, mode: "bot", level: "medium", theme: "classic", botOpening: "free", playerSide: "w", botPly: 0, playerPly: 0,
+  version: "v31", seenPos: {}, mode: "bot", level: "medium", theme: "classic", botOpening: "free", chosenColor: "w", playerSide: "w", botPly: 0, playerPly: 0, busy: false, castle: cloneCastle(FRESH_CASTLE), ep: null,
   flipped: false, grid: [], turn: "w", selected: null,
   lastMove: null, gameOver: false, animateMove: false, lastActionKey: "", hintMove: null, coachText: "Натисни «Підказка» у будь-який момент партії — отримаєш хід і розбір позиції.", history: [], lessons: [], lessonIdx: 0,
-  status: "Версія v30: твій хід (білі)"
+  status: "Версія v31: твій хід (білі)"
 };
 const inside = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
 const white = (p) => p !== "" && p === p.toUpperCase();
@@ -34,13 +34,7 @@ function startGrid() {
     ["R","N","B","Q","K","B","N","R"]
   ];
 }
-function stepPiece(g, m) {
-  let p = g[m[0]][m[1]];
-  g[m[0]][m[1]] = "";
-  if (p === "P" && m[2] === 0) p = "Q";
-  if (p === "p" && m[2] === 7) p = "q";
-  g[m[2]][m[3]] = p;
-}
+function stepPiece(g, m, meta) { applyCoreMove(g, m, meta); }
 function rawMoves(g, side) {
   const w = side === "w", out = [];
   const slide = (r, c, dirs) => {
@@ -92,8 +86,8 @@ function kingInCheck(g, side) {
   for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (g[r][c] === king) { kr = r; kc = c; }
   return kr < 0 || rawMoves(g, opp).some((m) => m[2] === kr && m[3] === kc);
 }
-const validMoves = (g, side) => rawMoves(g, side).filter((m) => {
-  const cg = copyG(g); stepPiece(cg, m); return !kingInCheck(cg, side);
+const validMoves = (g, side, meta) => [...rawMoves(g, side), ...extraSpecialMoves(g, side, meta)].filter((m) => {
+  const cg = copyG(g); stepPiece(cg, m, meta ? { castle: cloneCastle(meta.castle), ep: meta.ep } : null); return !kingInCheck(cg, side);
 });
 function scoreGrid(g, side) {
   let s = 0;
@@ -112,7 +106,7 @@ function botMove(side) {
   }
   const best = book ? book.move : chooseBestEngineMove(state.grid, side, state.level, state.seenPos);
   if (!best) return null;
-  stepPiece(state.grid, best);
+  stepPiece(state.grid, best, state);
   if (side === "w") state.botPly += 1;
   const k = posKey(state.grid, side === "w" ? "b" : "w");
   state.seenPos[k] = (state.seenPos[k] || 0) + 1;
@@ -135,7 +129,11 @@ function resetGame() {
   state.seenPos = {};
   state.botPly = 0;
   state.playerPly = 0;
-  state.playerSide = (state.botOpening !== "free" && state.mode !== "solo") ? "b" : "w";
+  state.playerSide = state.chosenColor;
+  state.castle = cloneCastle(FRESH_CASTLE);
+  state.ep = null;
+  state.busy = false;
+  state.gameOver = false;
   state.flipped = state.playerSide === "b";
   if (state.playerSide === "b") {
     const first = botMove("w");
@@ -147,7 +145,7 @@ function resetGame() {
       state.coachText = gb.text;
     }
   } else {
-    state.status = state.mode === "trainer" ? "Тренажер (" + BOT_OPENINGS[state.botOpening].name + "): твій хід (білі)" : "Версія v30: твій хід (білі)";
+    state.status = state.mode === "trainer" ? "Тренажер (" + BOT_OPENINGS[state.botOpening].name + "): твій хід (білі)" : "Версія v31: твій хід (білі)";
     if (state.mode === "trainer") {
       const g0 = buildTrainerGuide(state.grid, "w", state.botOpening, 0, state.seenPos);
       state.hintMove = g0.move;
@@ -168,13 +166,12 @@ function onTap(r, c) {
   const [sr, sc] = state.selected;
   state.selected = null;
   if (cell && white(cell) === w) { if (sr !== r || sc !== c) state.selected = [r, c]; render(); return; }
-  const mvKey = posKey(state.grid, state.turn) + ":" + sqName(sr, sc) + sqName(r, c);
-  if (mvKey === state.lastActionKey) { render(); return; }
-  const ok = validMoves(state.grid, state.turn).some((m) => m[0] === sr && m[1] === sc && m[2] === r && m[3] === c);
+  if (state.busy) return;
+  const ok = validMoves(state.grid, state.turn, state).some((m) => m[0] === sr && m[1] === sc && m[2] === r && m[3] === c);
   if (!ok) { state.status = "Заборонено: " + sqName(sr, sc) + " -> " + sqName(r, c); render(); return; }
-  state.lastActionKey = mvKey;
-  state.history.push({ grid: copyG(state.grid), turn: state.turn, lastMove: state.lastMove });
-  stepPiece(state.grid, [sr, sc, r, c]);
+  state.busy = true;
+  state.history.push({ grid: copyG(state.grid), turn: state.turn, lastMove: state.lastMove, castle: cloneCastle(state.castle), ep: state.ep, playerPly: state.playerPly, botPly: state.botPly });
+  stepPiece(state.grid, [sr, sc, r, c], state);
   const pk = posKey(state.grid, w ? "b" : "w");
   state.seenPos[pk] = (state.seenPos[pk] || 0) + 1;
   const mv = sqName(sr, sc) + sqName(r, c);
@@ -211,6 +208,7 @@ function onTap(r, c) {
       }
     }
   }
+  state.busy = false;
   render();
 }
 function mkBtn(txt, active, fn) {
@@ -245,8 +243,14 @@ function render() {
     resetGame();
   })));
   root.appendChild(opBar);
+  const colBar = document.createElement("div");
+  colBar.className = "bar";
+  colBar.appendChild(mkBtn("Грати за білих", state.chosenColor === "w", () => { state.chosenColor = "w"; resetGame(); }));
+  colBar.appendChild(mkBtn("Грати за чорних", state.chosenColor === "b", () => { state.chosenColor = "b"; resetGame(); }));
+  colBar.appendChild(mkBtn("Далі", false, () => { state.botOpening = OPENINGS[(OPENINGS.indexOf(state.botOpening) + 1) % OPENINGS.length]; resetGame(); }));
+  root.appendChild(colBar);
   const dots = state.selected
-    ? validMoves(state.grid, state.turn).filter((m) => m[0] === state.selected[0] && m[1] === state.selected[1])
+    ? validMoves(state.grid, state.turn, state).filter((m) => m[0] === state.selected[0] && m[1] === state.selected[1])
     : [];
   const board = document.createElement("div");
   board.className = "board theme-" + state.theme;
@@ -285,7 +289,7 @@ function render() {
   bot.className = "bar-4";
   bot.appendChild(mkBtn("Назад", false, () => {
     const s = state.history.pop();
-    if (s) { state.grid = s.grid; state.turn = s.turn; state.lastMove = s.lastMove; state.selected = null; render(); }
+    if (s) { state.grid = s.grid; state.turn = s.turn; state.lastMove = s.lastMove; state.castle = s.castle || cloneCastle(FRESH_CASTLE); state.ep = s.ep || null; state.playerPly = s.playerPly || 0; state.botPly = s.botPly || 0; state.gameOver = false; state.busy = false; state.selected = null; state.hintMove = null; render(); }
   }));
   bot.appendChild(mkBtn("Повернути", state.flipped, () => { state.flipped = !state.flipped; render(); }));
   bot.appendChild(mkBtn("Підказка", Boolean(state.hintMove), () => {
@@ -305,5 +309,5 @@ function render() {
   root.appendChild(coach);
   state.animateMove = false;
 }
-fetch("data/lessons.json?v=30").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
+fetch("data/lessons.json?v=31").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
 resetGame();
