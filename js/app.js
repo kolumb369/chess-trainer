@@ -278,9 +278,9 @@ function renderMenuOrSettings(root) {
   card.className = "menu-card" + (state.screen === "menu" ? " menu-bg" : "");
   if (state.screen === "menu") {
     const avHtml = curAv.id === "sage"
-      ? `<img src="assets/avatar-main.png?v=41" alt="">`
+      ? `<img src="assets/avatar-main.png?v=44" alt="">`
       : curAv.icon;
-    card.innerHTML = `<img class="menu-bg-img" src="assets/menu-bg.png?v=41" alt=""><div class="menu-head"><div class="avatar-ring">${avHtml}</div><h2 class="menu-title">Шаховий Тренер</h2><p class="menu-sub">${state.cfg.nickname || "Гравець"} · ${state.cfg.points || 0} очок</p></div>`;
+    card.innerHTML = `<img class="menu-bg-img" src="assets/menu-bg.png?v=44" alt=""><div class="menu-head"><div class="avatar-ring">${avHtml}</div><h2 class="menu-title">Шаховий Тренер</h2><p class="menu-sub">${state.cfg.nickname || "Гравець"} · ${state.cfg.points || 0} очок</p></div>`;
     const acts = document.createElement("div");
     acts.className = "menu-actions";
     const play = mkBtn("Грати", true, () => { state.screen = "game"; render(); });
@@ -437,5 +437,5 @@ function render() {
   root.appendChild(coach);
   state.animateMove = false;
 }
-fetch("data/lessons.json?v=41").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
+fetch("data/lessons.json?v=44").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
 resetGame();
