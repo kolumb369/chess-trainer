@@ -513,6 +513,40 @@ function computeCoachArrows(g, side, seenPos) {
   }
   return { good, threats: threats.map((t) => t.m), why: parts.join(" ") };
 }
+function isSquareDefendedBy(g, tr, tc, side) {
+  const w = side === "w";
+  const pr = w ? tr + 1 : tr - 1;
+  const pawn = w ? "P" : "p";
+  if (inside(pr, tc - 1) && g[pr][tc - 1] === pawn) return true;
+  if (inside(pr, tc + 1) && g[pr][tc + 1] === pawn) return true;
+  for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+    const r = tr + dr, c = tc + dc;
+    if (inside(r, c) && g[r][c] === (w ? "N" : "n")) return true;
+  }
+  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+    if (!dr && !dc) continue;
+    const r = tr + dr, c = tc + dc;
+    if (inside(r, c) && g[r][c] === (w ? "K" : "k")) return true;
+  }
+  const rays = [
+    [[-1,-1],[-1,1],[1,-1],[1,1]], ["b", "q"],
+    [[-1,0],[1,0],[0,-1],[0,1]], ["r", "q"]
+  ];
+  for (let i = 0; i < rays.length; i += 2) {
+    for (const [dr, dc] of rays[i]) {
+      let r = tr + dr, c = tc + dc;
+      while (inside(r, c)) {
+        const ch = g[r][c];
+        if (ch) {
+          if (white(ch) === w && rays[i + 1].includes(ch.toLowerCase())) return true;
+          break;
+        }
+        r += dr; c += dc;
+      }
+    }
+  }
+  return false;
+}
 function findSeriousThreats(g, side) {
   const opp = side === "w" ? "b" : "w";
   const isW = side === "w";
@@ -538,7 +572,7 @@ function findSeriousThreats(g, side) {
     } else if (tgt && white(tgt) === isW) {
       const av = ENG_VAL[att.toLowerCase()];
       const tv = ENG_VAL[tgt.toLowerCase()];
-      const canRecap = validMoves(ng, side).some((rm) => rm[2] === tr && rm[3] === tc);
+      const canRecap = isSquareDefendedBy(ng, tr, tc, side);
       if (!canRecap && tv >= 100) {
         sev = 260 + tv;
         reason = `б’є незахищену фігуру (${MAT_NAME[tgt.toLowerCase()]})`;
