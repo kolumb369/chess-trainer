@@ -352,3 +352,23 @@ body.gfx-low *, body.gfx-low *::before, body.gfx-low *::after {
   color: #fff8e1;
   filter: drop-shadow(0 0 6px rgba(212, 175, 55, .45));
 }
+
+.mateus-avatar {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  width: 58px;
+  height: 58px;
+  z-index: 6;
+  border: 2px solid #d4af37;
+  background: #140f0a;
+  clip-path: polygon(28% 0%, 72% 0%, 100% 28%, 100% 72%, 72% 100%, 28% 100%, 0% 72%, 0% 28%);
+  overflow: hidden;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .7);
+}
+.mateus-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
