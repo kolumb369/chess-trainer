@@ -1,3 +1,29 @@
+const CFG_KEY = "chess_trainer_cfg_v1";
+const DEFAULT_CFG = { nickname: "Гравець", sound: true, graphics: "high", coords: true, autoHint: true };
+function loadCfg() {
+  try { return Object.assign({}, DEFAULT_CFG, JSON.parse(localStorage.getItem(CFG_KEY) || "{}")); }
+  catch (_) { return Object.assign({}, DEFAULT_CFG); }
+}
+function saveCfg(cfg) {
+  try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (_) {}
+}
+function playMoveTone(isCapture) {
+  if (!state.cfg || !state.cfg.sound) return;
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.value = isCapture ? 190 : 320;
+    gain.gain.value = 0.08;
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.06);
+  } catch (_) {}
+}
 window.onerror = (m, s, l) => {
   const el = document.getElementById("app");
   if (el) el.textContent = "JS error: " + m + " (line " + l + ")";
@@ -15,10 +41,10 @@ const OPENINGS = ["free", "london", "grob", "larsen", "french", "slav", "kid", "
 const THEME_UA = { classic: "Класика", oak: "Дуб", diamond: "Алмаз" };
 const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
 const state = {
-  version: "v33", seenPos: {}, mode: "bot", level: "medium", theme: "classic", botOpening: "free", chosenColor: "w", playerSide: "w", botPly: 0, playerPly: 0, busy: false, castle: cloneCastle(FRESH_CASTLE), ep: null,
+  version: "v34", screen: "menu", cfg: loadCfg(), seenPos: {}, mode: "bot", level: "medium", theme: "classic", botOpening: "free", chosenColor: "w", playerSide: "w", botPly: 0, playerPly: 0, busy: false, castle: cloneCastle(FRESH_CASTLE), ep: null,
   flipped: false, grid: [], turn: "w", selected: null,
   lastMove: null, gameOver: false, animateMove: false, lastActionKey: "", hintMove: null, coachText: "Натисни «Підказка» у будь-який момент партії — отримаєш хід і розбір позиції.", history: [], lessons: [], lessonIdx: 0,
-  status: "Версія v33: твій хід (білі)"
+  status: "Версія v34: твій хід (білі)"
 };
 const inside = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
 const white = (p) => p !== "" && p === p.toUpperCase();
@@ -158,7 +184,7 @@ function resetGame() {
     state.coachText = opDef.seq[0].note;
     state.status = opDef.name + ": 1. " + wf + " " + (bFirst || "") + " | твій 2-й хід (білі)";
   } else {
-    state.status = state.mode === "trainer" ? "Тренажер (" + BOT_OPENINGS[state.botOpening].name + "): твій хід (білі)" : "Версія v33: твій хід (білі)";
+    state.status = state.mode === "trainer" ? "Тренажер (" + BOT_OPENINGS[state.botOpening].name + "): твій хід (білі)" : "Версія v34: твій хід (білі)";
     if (state.mode === "trainer") {
       const g0 = buildTrainerGuide(state.grid, "w", state.botOpening, 0, state.seenPos);
       state.hintMove = g0.move;
@@ -184,7 +210,9 @@ function onTap(r, c) {
   if (!ok) { state.status = "Заборонено: " + sqName(sr, sc) + " -> " + sqName(r, c); render(); return; }
   state.busy = true;
   state.history.push({ grid: copyG(state.grid), turn: state.turn, lastMove: state.lastMove, castle: cloneCastle(state.castle), ep: state.ep, playerPly: state.playerPly, botPly: state.botPly });
+  const wasCap = Boolean(state.grid[r][c]);
   stepPiece(state.grid, [sr, sc, r, c], state);
+  playMoveTone(wasCap);
   const pk = posKey(state.grid, w ? "b" : "w");
   state.seenPos[pk] = (state.seenPos[pk] || 0) + 1;
   const mv = sqName(sr, sc) + sqName(r, c);
@@ -231,9 +259,49 @@ function mkBtn(txt, active, fn) {
   b.onclick = fn;
   return b;
 }
+function renderMenuOrSettings(root) {
+  const card = document.createElement("div");
+  card.className = "menu-card";
+  if (state.screen === "menu") {
+    card.innerHTML = `<h2 class="menu-title">Шаховий Тренер</h2><p class="menu-sub">Вітаємо, ${state.cfg.nickname || "Гравець"}</p>`;
+    const play = mkBtn("Грати", true, () => { state.screen = "game"; render(); });
+    play.className = "menu-btn-main";
+    card.appendChild(play);
+    card.appendChild(mkBtn("Налаштування", false, () => { state.screen = "settings"; render(); }));
+  } else {
+    card.innerHTML = `<h2 class="menu-title">Налаштування</h2>`;
+    const lbl = document.createElement("label");
+    lbl.className = "menu-label";
+    lbl.textContent = "Нікнейм";
+    const inp = document.createElement("input");
+    inp.className = "menu-input";
+    inp.maxLength = 20;
+    inp.value = state.cfg.nickname;
+    inp.oninput = () => { state.cfg.nickname = inp.value.trim() || "Гравець"; saveCfg(state.cfg); };
+    lbl.appendChild(inp);
+    card.appendChild(lbl);
+    card.appendChild(mkBtn("Звук: " + (state.cfg.sound ? "Увімкнено" : "Вимкнено"), state.cfg.sound, () => {
+      state.cfg.sound = !state.cfg.sound; saveCfg(state.cfg); render();
+    }));
+    card.appendChild(mkBtn("Графіка: " + (state.cfg.graphics === "high" ? "Висока (3D + анімації)" : "Економна"), state.cfg.graphics === "high", () => {
+      state.cfg.graphics = state.cfg.graphics === "high" ? "low" : "high"; saveCfg(state.cfg); render();
+    }));
+    card.appendChild(mkBtn("Координати a–h / 1–8: " + (state.cfg.coords ? "Так" : "Ні"), state.cfg.coords, () => {
+      state.cfg.coords = !state.cfg.coords; saveCfg(state.cfg); render();
+    }));
+    card.appendChild(mkBtn("Автопідказки в тренажері: " + (state.cfg.autoHint ? "Так" : "Ні"), state.cfg.autoHint, () => {
+      state.cfg.autoHint = !state.cfg.autoHint; saveCfg(state.cfg); render();
+    }));
+    card.appendChild(mkBtn("Назад у меню", true, () => { state.screen = "menu"; render(); }));
+  }
+  root.appendChild(card);
+}
 function render() {
+  document.body.classList.toggle("gfx-low", state.cfg.graphics === "low");
   const root = document.getElementById("app");
-  root.innerHTML = PIECE_DEFS + `<div class="hud">${state.status}</div>`;
+  root.innerHTML = PIECE_DEFS;
+  if (state.screen !== "game") { renderMenuOrSettings(root); return; }
+  root.innerHTML += `<div class="hud">${state.cfg.nickname}: ${state.status}</div>`;
   const top = document.createElement("div");
   top.className = "bar";
   top.appendChild(mkBtn("Режим: " + MODE_UA[state.mode], true, () => {
@@ -286,8 +354,8 @@ function render() {
         el.classList.add("glide");
       }
     }
-    if (ci === 0) { const rk = document.createElement("span"); rk.className = "rk"; rk.textContent = String(8 - r); sq.appendChild(rk); }
-    if (ri === 7) { const fl = document.createElement("span"); fl.className = "fl"; fl.textContent = "abcdefgh"[c]; sq.appendChild(fl); }
+    if (state.cfg.coords && ci === 0) { const rk = document.createElement("span"); rk.className = "rk"; rk.textContent = String(8 - r); sq.appendChild(rk); }
+    if (state.cfg.coords && ri === 7) { const fl = document.createElement("span"); fl.className = "fl"; fl.textContent = "abcdefgh"[c]; sq.appendChild(fl); }
     sq.onclick = () => onTap(r, c);
     board.appendChild(sq);
   }));
@@ -315,6 +383,7 @@ function render() {
     render();
   }));
   bot.appendChild(mkBtn("Заново", false, resetGame));
+  root.appendChild(mkBtn("Меню", false, () => { state.screen = "menu"; render(); }));
   root.appendChild(bot);
   const coach = document.createElement("div");
   coach.className = "coach-box";
@@ -322,5 +391,5 @@ function render() {
   root.appendChild(coach);
   state.animateMove = false;
 }
-fetch("data/lessons.json?v=33").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
+fetch("data/lessons.json?v=34").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
 resetGame();

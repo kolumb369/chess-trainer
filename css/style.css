@@ -158,3 +158,31 @@ button:active { transform: scale(0.96); }
 .dot::after { transition: transform .15s ease, opacity .15s ease; }
 
 .mat-box { background: #1a212b; border: 1px solid #303a49; border-radius: 8px; padding: 7px 10px; font-size: 12px; line-height: 1.45; color: #e2e8f0; }
+
+.menu-card {
+  background: linear-gradient(180deg, #212834, #171c24);
+  border: 1px solid #323c4d;
+  border-radius: 14px;
+  padding: 18px 16px;
+  display: grid;
+  gap: 10px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .45);
+}
+.menu-title { margin: 0; font-size: 22px; text-align: center; }
+.menu-sub { margin: 0; font-size: 13px; color: #94a3b8; text-align: center; }
+.menu-btn-main { background: #d69e2e; color: #111417; border-color: #f6e05e; padding: 12px; font-size: 15px; }
+.menu-input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #3c485c;
+  background: #12161d;
+  color: #f1f5f9;
+  font-size: 14px;
+}
+.menu-label { font-size: 12px; color: #cbd5e1; display: grid; gap: 5px; }
+body.gfx-low *, body.gfx-low *::before, body.gfx-low *::after {
+  animation: none !important;
+  transition: none !important;
+  filter: none !important;
+}
