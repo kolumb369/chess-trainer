@@ -501,7 +501,7 @@ body .menu-card.menu-bg .mateus-brand > .mateus-avatar {
 
 /* v81-match-ui */
 body.in-game {
-  background: #0d0a06 url("../assets/game-bg.png?v=82") center/cover no-repeat fixed !important;
+  background: #0d0a06 url("../assets/game-bg.png?v=83") center/cover no-repeat fixed !important;
   padding: 8px 10px !important;
 }
 .m-head {
@@ -581,7 +581,7 @@ body.in-game {
 .board-frame .board {
   border: 1px solid rgba(212, 175, 55, .65);
   border-radius: 4px;
-  background: #1b140d url("../assets/board-marble.png?v=82") center/100% 100% no-repeat;
+  background: #1b140d url("../assets/board-marble.png?v=83") center/100% 100% no-repeat;
   box-shadow: none;
 }
 .board-frame .board.theme-classic .light,
@@ -888,7 +888,7 @@ body.in-game .board-frame .sel::before {
   padding: 20px 18px 28px;
   align-content: start;
   justify-items: center;
-  background: #0d0a06 url("../assets/game-bg.png?v=82") center/cover no-repeat fixed;
+  background: #0d0a06 url("../assets/game-bg.png?v=83") center/cover no-repeat fixed;
   box-shadow: none;
 }
 .sub-gold::before {
@@ -969,7 +969,7 @@ body.in-game .board-frame .sel::before {
 }
 .review-frame .board {
   width: 100% !important;
-  background: #1b140d url("../assets/board-marble.png?v=82") center/117% 117% no-repeat !important;
+  background: #1b140d url("../assets/board-marble.png?v=83") center/117% 117% no-repeat !important;
 }
 .review-frame .board .light { background: rgba(246, 232, 204, 0.42) !important; }
 .review-frame .board .dark { background: rgba(74, 60, 44, 0.44) !important; }
@@ -1065,4 +1065,74 @@ button, .menu-input, .hud, .mat-box, .promo-bar {
   border-radius: 10px;
   background: rgba(18, 13, 8, 0.92);
   border: 1px solid rgba(212, 175, 55, 0.52);
+}
+
+/* v83-drawer-design */
+.drawer-panel {
+  width: min(82vw, 292px) !important;
+  padding: 10px 10px 16px !important;
+  gap: 5px !important;
+  overflow-x: hidden !important;
+  background: linear-gradient(180deg, rgba(24, 17, 10, .97), rgba(10, 8, 5, .98)) !important;
+  border-right: 1.5px solid #d4af37 !important;
+  box-shadow: 12px 0 32px rgba(0, 0, 0, .78) !important;
+  font-family: "Cormorant Garamond", Georgia, serif !important;
+}
+.drawer-panel .drawer-sec {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 1.1px !important;
+  color: #e8c97a !important;
+  margin: 3px 0 0 !important;
+}
+.drawer-panel .drawer-sec::before {
+  content: "◆";
+  font-size: 8px;
+  color: #d4af37;
+}
+.drawer-panel .drawer-sec::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(212, 175, 55, .55), transparent);
+}
+.drawer-panel .hud,
+.drawer-panel .mat-box {
+  padding: 5px 8px !important;
+  font-size: 12.5px !important;
+  line-height: 1.25 !important;
+  border-radius: 4px !important;
+  border-left: 2.5px solid #d4af37 !important;
+}
+.drawer-panel .bar {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+}
+.drawer-panel .bar-4 {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+}
+.drawer-panel button {
+  min-width: 0 !important;
+  padding: 5px 7px !important;
+  font-family: "Cormorant Garamond", Georgia, serif !important;
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  line-height: 1.15 !important;
+  border-radius: 2px !important;
+  border: 1px solid rgba(212, 175, 55, .44) !important;
+  background: linear-gradient(90deg, rgba(26, 19, 12, .94), rgba(15, 11, 7, .82)) !important;
+  clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 50%, calc(100% - 6px) 100%, 6px 100%, 0 50%);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.drawer-panel button.active {
+  background: linear-gradient(90deg, #8e1414, #4e0c0c) !important;
+  border-color: #f6dc92 !important;
+  color: #fff8e1 !important;
 }

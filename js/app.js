@@ -180,7 +180,7 @@ const state = {
   version: "v34", screen: "menu", prevScreen: "menu", menuActive: "Головна", syncOpen: false, syncDraft: "", cfg: loadCfg(), seenPos: {}, mode: "bot", level: "medium", theme: "classic", botOpening: "free", chosenColor: "w", playerSide: "w", botPly: 0, playerPly: 0, busy: false, castle: cloneCastle(FRESH_CASTLE), ep: null, halfMoves: 0, pendingPromo: null, confirmAct: null,
   flipped: false, grid: [], turn: "w", selected: null,
   lastMove: null, gameOver: false, ratedDone: false, matchMoves: [], reviewGame: null, reviewPly: 0, clockW: 600, clockB: 600, lastTickMs: Date.now(), animateMove: false, lastActionKey: "", hintMove: null, threatMoves: [], coachText: "Натисни «Підказка» у будь-який момент партії — отримаєш хід і розбір позиції.", history: [], lessons: [], lessonIdx: 0,
-  status: "Версія v34: твій хід (білі)"
+  status: "Mateus Chess: твій хід (білі)"
 };
 const inside = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
 const white = (p) => p !== "" && p === p.toUpperCase();
@@ -333,7 +333,7 @@ function resetGame() {
     state.coachText = opDef.seq[0].note;
     state.status = opDef.name + ": 1. " + wf + " " + (bFirst || "") + " | твій 2-й хід (білі)";
   } else {
-    state.status = state.mode === "trainer" ? "Тренажер (" + BOT_OPENINGS[state.botOpening].name + "): твій хід (білі)" : "Версія v34: твій хід (білі)";
+    state.status = state.mode === "trainer" ? "Тренажер (" + BOT_OPENINGS[state.botOpening].name + "): твій хід (білі)" : "Mateus Chess: твій хід (білі)";
     if (state.mode === "trainer") {
       const g0 = buildTrainerGuide(state.grid, "w", state.botOpening, 0, state.seenPos);
       state.hintMove = g0.move;
@@ -431,9 +431,9 @@ function renderMenuOrSettings(root) {
   const curAv = AVATARS.find((a) => a.id === state.cfg.avatar) || AVATARS[0];
   card.className = "menu-card" + (state.screen === "menu" ? " menu-bg" : " sub-gold");
   if (state.screen === "menu") {
-    const avHtml = `<img src="assets/avatar-main.png?v=82" alt="">`;
+    const avHtml = `<img src="assets/avatar-main.png?v=83" alt="">`;
     const crown = `<svg class="mateus-crown" viewBox="0 0 36 20"><path fill="#e8c97a" d="M3 16L1 5l9 5 8-8 8 8 9-5-2 11z"/></svg>`;
-    card.innerHTML = `<img class="menu-bg-img" src="assets/menu-bg.png?v=82" alt=""><div class="mateus-brand"><div class="mateus-avatar">${avHtml}</div>${crown}<h2 class="menu-title">Mateus Chess</h2><p class="menu-sub">THINK. PLAN. WIN.</p><div class="mateus-rule">◆</div></div>`;
+    card.innerHTML = `<img class="menu-bg-img" src="assets/menu-bg.png?v=83" alt=""><div class="mateus-brand"><div class="mateus-avatar">${avHtml}</div>${crown}<h2 class="menu-title">Mateus Chess</h2><p class="menu-sub">THINK. PLAN. WIN.</p><div class="mateus-rule">◆</div></div>`;
     const list = document.createElement("div");
     list.className = "mateus-list";
     const items = [
@@ -674,7 +674,7 @@ function render() {
   const eloMap = { easy: "400", medium: "600", hard: "1100" };
   const oppCard = document.createElement("div");
   oppCard.className = "p-card" + (state.turn !== state.playerSide ? " turn-active" : "");
-  oppCard.innerHTML = `<div class="p-badge"><img src="assets/pieces/bQ.png?v=82" alt=""></div><div class="p-meta"><span class="p-name">${MODE_UA[state.mode]}: ${LEVEL_UA[state.level]}</span><span class="p-elo">ELO ≈ ${eloMap[state.level] || "600"}</span></div><div class="p-clock" id="clock-opp">⏱ 10:00</div>`;
+  oppCard.innerHTML = `<div class="p-badge"><img src="assets/pieces/bQ.png?v=83" alt=""></div><div class="p-meta"><span class="p-name">${MODE_UA[state.mode]}: ${LEVEL_UA[state.level]}</span><span class="p-elo">ELO ≈ ${eloMap[state.level] || "600"}</span></div><div class="p-clock" id="clock-opp">⏱ 10:00</div>`;
   root.appendChild(oppCard);
   const frame = document.createElement("div");
   frame.className = "board-frame";
@@ -726,7 +726,7 @@ function render() {
 
   const meCard = document.createElement("div");
   meCard.className = "p-card" + (state.turn === state.playerSide ? " turn-active" : "");
-  meCard.innerHTML = `<div class="p-badge"><img src="assets/avatar-main.png?v=82" alt=""></div><div class="p-meta"><span class="p-name">${state.cfg.nickname || "Ви"}<span class="mat-pill">${(() => { const d = computeMaterial(state.grid, state.playerSide).diff; return d > 0 ? "+" + d : d; })()}</span></span><span class="p-elo">ELO: ${500 + (state.cfg.points || 0)}</span></div><div class="p-clock" id="clock-me">⏱ 10:00</div>`;
+  meCard.innerHTML = `<div class="p-badge"><img src="assets/avatar-main.png?v=83" alt=""></div><div class="p-meta"><span class="p-name">${state.cfg.nickname || "Ви"}<span class="mat-pill">${(() => { const d = computeMaterial(state.grid, state.playerSide).diff; return d > 0 ? "+" + d : d; })()}</span></span><span class="p-elo">ELO: ${500 + (state.cfg.points || 0)}</span></div><div class="p-clock" id="clock-me">⏱ 10:00</div>`;
   root.appendChild(meCard);
   const acts = document.createElement("div");
   acts.className = "act-row";
@@ -882,7 +882,7 @@ function render() {
   syncClockDom();
   state.animateMove = false;
 }
-fetch("data/lessons.json?v=82").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
+fetch("data/lessons.json?v=83").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
 resetGame();
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=82").catch(() => {});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=83").catch(() => {});
