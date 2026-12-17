@@ -15,10 +15,10 @@ const OPENINGS = ["free", "london", "grob", "larsen"];
 const THEME_UA = { classic: "Класика", oak: "Дуб", diamond: "Алмаз" };
 const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
 const state = {
-  version: "v25", seenPos: {}, mode: "bot", level: "medium", theme: "classic", botOpening: "free", playerSide: "w", botPly: 0,
+  version: "v26", seenPos: {}, mode: "bot", level: "medium", theme: "classic", botOpening: "free", playerSide: "w", botPly: 0,
   flipped: false, grid: [], turn: "w", selected: null,
   lastMove: null, hintMove: null, coachText: "Натисни «Підказка» у будь-який момент партії — отримаєш хід і розбір позиції.", history: [], lessons: [], lessonIdx: 0,
-  status: "Версія v25: твій хід (білі)"
+  status: "Версія v26: твій хід (білі)"
 };
 const inside = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
 const white = (p) => p !== "" && p === p.toUpperCase();
@@ -139,7 +139,7 @@ function resetGame() {
   } else {
     const les = state.lessons[state.lessonIdx];
     state.coachText = "Початок партії: контролюй центр, виводь коней і слонів та бережи короля.";
-    state.status = state.mode === "trainer" && les ? "Тренажер: " + les.title : "Версія v25: твій хід (білі)";
+    state.status = state.mode === "trainer" && les ? "Тренажер: " + les.title : "Версія v26: твій хід (білі)";
   }
   render();
 }
@@ -184,7 +184,7 @@ function mkBtn(txt, active, fn) {
 }
 function render() {
   const root = document.getElementById("app");
-  root.innerHTML = `<div class="hud">${state.status}</div>`;
+  root.innerHTML = PIECE_DEFS + `<div class="hud">${state.status}</div>`;
   const top = document.createElement("div");
   top.className = "bar";
   top.appendChild(mkBtn("Режим: " + MODE_UA[state.mode], true, () => {
@@ -221,7 +221,17 @@ function render() {
     const lm = state.lastMove && ((state.lastMove[0] === r && state.lastMove[1] === c) || (state.lastMove[2] === r && state.lastMove[3] === c));
     const hm = state.hintMove && ((state.hintMove[0] === r && state.hintMove[1] === c) || (state.hintMove[2] === r && state.hintMove[3] === c));
     sq.className = "sq " + ((r + c) % 2 ? "dark" : "light") + (sel ? " sel" : "") + (dot ? " dot" : "") + (lm ? " last" : "") + (hm ? " hint-sq" : "");
-    const pCode = state.grid[r][c]; if (pCode) { const sp = document.createElement("span"); sp.className = "piece " + (white(pCode) ? "piece-w" : "piece-b"); sp.textContent = GLYPH[pCode]; sq.appendChild(sp); }
+    const pCode = state.grid[r][c];
+    if (pCode) {
+      sq.innerHTML = pieceSvgHtml(pCode);
+      if (state.lastMove && state.lastMove[2] === r && state.lastMove[3] === c) {
+        const el = sq.firstElementChild;
+        const sign = state.flipped ? -1 : 1;
+        el.style.setProperty("--dx", (state.lastMove[1] - state.lastMove[3]) * 100 * sign + "%");
+        el.style.setProperty("--dy", (state.lastMove[0] - state.lastMove[2]) * 100 * sign + "%");
+        el.classList.add("glide");
+      }
+    }
     if (ci === 0) { const rk = document.createElement("span"); rk.className = "rk"; rk.textContent = String(8 - r); sq.appendChild(rk); }
     if (ri === 7) { const fl = document.createElement("span"); fl.className = "fl"; fl.textContent = "abcdefgh"[c]; sq.appendChild(fl); }
     sq.onclick = () => onTap(r, c);
@@ -251,5 +261,5 @@ function render() {
   coach.textContent = state.coachText;
   root.appendChild(coach);
 }
-fetch("data/lessons.json?v=25").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
+fetch("data/lessons.json?v=26").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
 resetGame();
