@@ -4,10 +4,12 @@ const GLYPH = {
 };
 const THEMES = ["classic", "blue", "wood"];
 const THEME_UA = { classic: "Зелена", blue: "Синя", wood: "Дерево" };
+const LEVELS = ["easy", "medium", "hard"];
+const LEVEL_UA = { easy: "Новачок", medium: "Середній", hard: "Сильний" };
 const state = {
   lessons: [], sideFilter: "all",
   idx: 0, grid: [], node: null, history: [], selected: null,
-  lastMove: null, flipped: false, theme: "classic",
+  lastMove: null, flipped: false, theme: "classic", botLevel: "medium",
   varPos: -1, tried: [], status: "Завантаження...", score: 0
 };
 function filtered() {
@@ -24,12 +26,27 @@ function coord(r, c) { return "abcdefgh"[c] + (8 - r); }
 function applyUci(grid, uci) {
   const [fr, fc] = [8 - +uci[1], "abcdefgh".indexOf(uci[0])];
   const [tr, tc] = [8 - +uci[3], "abcdefgh".indexOf(uci[2])];
-  grid[tr][tc] = grid[fr][fc];
-  grid[fr][fc] = "";
+  makeMove(grid, [fr, fc, tr, tc, grid[tr][tc] || ""]);
   return [fr, fc, tr, tc];
 }
 function currentOptions() {
   const cur = filtered()[state.idx];
+  const playerWhite = cur.side !== "b";
+  if (isWhite(state.grid[sr][sc]) !== playerWhite) {
+    state.status = "Зараз хід " + (playerWhite ? "білих." : "чорних.");
+    render();
+    return;
+  }
+  const legal = legalMoves(state.grid, playerWhite).some(
+    (m) => m[0] === sr && m[1] === sc && m[2] === r && m[3] === c
+  );
+  if (!legal) {
+    state.status = inCheck(state.grid, playerWhite)
+      ? "Твій король під шахом — зроби хід, який знімає шах."
+      : "Нелегальний хід (" + coord(sr, sc) + coord(r, c) + ") за правилами шахів.";
+    render();
+    return;
+  }
   if (!cur) return [];
   if (state.node && Object.keys(state.node).length) {
     return Object.entries(state.node).map(([uci, v]) => ({
@@ -115,10 +132,15 @@ function onTap(r, c) {
     : bad
       ? "Помилка (" + move + "): " + bad
       : "Твій хід " + move + ".";
-  const bot = pickBotReply(state.grid, cur.side === "b");
+  const bot = pickBotReply(state.grid, cur.side === "b", state.botLevel);
   if (bot) {
     state.lastMove = applyUci(state.grid, bot.uci);
     msg += " | Бот (" + bot.uci + "): " + bot.explain;
+    if (!legalMoves(state.grid, playerWhite).length) {
+      msg += inCheck(state.grid, playerWhite) ? " — МАТ!" : " — ПАТ!";
+    }
+  } else {
+    msg += inCheck(state.grid, !playerWhite) ? " — МАТ БОТУ!" : " — ПАТ!";
   }
   state.tried = [msg, ...state.tried.slice(0, 5)];
   state.status = msg;
@@ -145,6 +167,10 @@ function render() {
   );
   top.appendChild(btn("Перевернути", state.flipped, () => {
     state.flipped = !state.flipped; render();
+  }));
+  top.appendChild(btn("Бот: " + LEVEL_UA[state.botLevel], false, () => {
+    state.botLevel = LEVELS[(LEVELS.indexOf(state.botLevel) + 1) % LEVELS.length];
+    render();
   }));
   top.appendChild(btn("Тема: " + THEME_UA[state.theme], false, () => {
     state.theme = THEMES[(THEMES.indexOf(state.theme) + 1) % THEMES.length];
@@ -195,4 +221,4 @@ function render() {
     root.appendChild(ul);
   }
 }
-fetch("data/lessons.json?v=12").then((r) => r.json()).then((list) => { state.lessons = list; loadLesson(0); });
+fetch("data/lessons.json?v=13").then((r) => r.json()).then((list) => { state.lessons = list; loadLesson(0); });
