@@ -1,3 +1,9 @@
+const TT_CACHE = new Map();
+function ttGet(key) { return TT_CACHE.get(key); }
+function ttSet(key, val) {
+  if (TT_CACHE.size > 6000) TT_CACHE.clear();
+  TT_CACHE.set(key, val);
+}
 const ENG_VAL = { p: 100, n: 320, b: 335, r: 500, q: 900, k: 20000 };
 const PST_P = [
   0,0,0,0,0,0,0,0, 50,50,50,50,50,50,50,50,
@@ -102,7 +108,10 @@ function negamax(g, side, depth, alpha, beta, ply) {
     const mat = evaluatePos(g, side);
     return mat > 150 ? -2500 : mat < -150 ? 600 : 0;
   }
-  if (depth <= 0) return quiesce(g, side, alpha, beta, 3);
+  const tk = posKey(g, side) + ":" + depth;
+  const cached = ttGet(tk);
+  if (cached !== undefined && alpha <= -90000 && beta >= 90000) return cached;
+  if (depth <= 0) return quiesce(g, side, alpha, beta, 2);
   list.sort((a, b) => mvv(g, b) - mvv(g, a));
   const opp = side === "w" ? "b" : "w";
   let best = -99999;
@@ -114,13 +123,14 @@ function negamax(g, side, depth, alpha, beta, ply) {
     if (val > alpha) alpha = val;
     if (alpha >= beta) break;
   }
+  if (alpha <= -90000 && beta >= 90000) ttSet(tk, best);
   return best;
 }
 
 function chooseBestEngineMove(g, side, level, seenPos) {
   const list = validMoves(g, side);
   if (!list.length) return null;
-  const depth = level === "easy" ? 1 : level === "hard" ? 3 : 2;
+  const depth = (level === "easy" || level === "fast") ? 1 : level === "hard" ? 3 : 2;
   const opp = side === "w" ? "b" : "w";
   const scored = list.map((m) => {
     const ng = copyG(g);
@@ -234,7 +244,7 @@ function buildTrainerGuide(g, side, openingKey, ply, seenPos) {
   if (!leg.length) return { move: null, text: "Партію завершено: легальних ходів не залишилось." };
   const step = plan[ply];
   const bookMove = step && leg.find((m) => sqName(m[0], m[1]) + sqName(m[2], m[3]) === step.uci);
-  const target = bookMove || chooseBestEngineMove(g, side, "hard", seenPos);
+  const target = bookMove || chooseBestEngineMove(g, side, "hint", seenPos);
   const p = g[target[0]][target[1]];
   const from = sqName(target[0], target[1]), to = sqName(target[2], target[3]);
   const head = `Хід: ${names[p.toLowerCase()]} ${from}→${to}. `;
@@ -244,7 +254,7 @@ function buildTrainerGuide(g, side, openingKey, ply, seenPos) {
   const ng = copyG(g);
   stepPiece(ng, target);
   const opp = side === "w" ? "b" : "w";
-  const oppNext = chooseBestEngineMove(ng, opp, "medium", seenPos);
+  const oppNext = chooseBestEngineMove(ng, opp, "fast", seenPos);
   const after = oppNext
     ? ` Далі очікуй відповідь суперника ${sqName(oppNext[0], oppNext[1])}→${sqName(oppNext[2], oppNext[3])} і готуй розвиток та безпеку короля.`
     : " Позиція веде до вирішальної переваги.";

@@ -15,10 +15,10 @@ const OPENINGS = ["free", "london", "grob", "larsen"];
 const THEME_UA = { classic: "Класика", oak: "Дуб", diamond: "Алмаз" };
 const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
 const state = {
-  version: "v27", seenPos: {}, mode: "bot", level: "medium", theme: "classic", botOpening: "free", playerSide: "w", botPly: 0, playerPly: 0,
+  version: "v28", seenPos: {}, mode: "bot", level: "medium", theme: "classic", botOpening: "free", playerSide: "w", botPly: 0, playerPly: 0,
   flipped: false, grid: [], turn: "w", selected: null,
-  lastMove: null, hintMove: null, coachText: "Натисни «Підказка» у будь-який момент партії — отримаєш хід і розбір позиції.", history: [], lessons: [], lessonIdx: 0,
-  status: "Версія v27: твій хід (білі)"
+  lastMove: null, animateMove: false, lastActionKey: "", hintMove: null, coachText: "Натисни «Підказка» у будь-який момент партії — отримаєш хід і розбір позиції.", history: [], lessons: [], lessonIdx: 0,
+  status: "Версія v28: твій хід (білі)"
 };
 const inside = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
 const white = (p) => p !== "" && p === p.toUpperCase();
@@ -117,6 +117,7 @@ function botMove(side) {
   const k = posKey(state.grid, side === "w" ? "b" : "w");
   state.seenPos[k] = (state.seenPos[k] || 0) + 1;
   state.lastMove = best;
+  state.animateMove = true;
   const uci = sqName(best[0], best[1]) + sqName(best[2], best[3]);
   if (book) state.coachText = book.note;
   return uci;
@@ -126,6 +127,8 @@ function resetGame() {
   state.turn = "w";
   state.selected = null;
   state.lastMove = null;
+  state.animateMove = false;
+  state.lastActionKey = "";
   state.hintMove = null;
   state.history = [];
   state.seenPos = {};
@@ -143,7 +146,7 @@ function resetGame() {
       state.coachText = gb.text;
     }
   } else {
-    state.status = state.mode === "trainer" ? "Тренажер (" + BOT_OPENINGS[state.botOpening].name + "): твій хід (білі)" : "Версія v27: твій хід (білі)";
+    state.status = state.mode === "trainer" ? "Тренажер (" + BOT_OPENINGS[state.botOpening].name + "): твій хід (білі)" : "Версія v28: твій хід (білі)";
     if (state.mode === "trainer") {
       const g0 = buildTrainerGuide(state.grid, "w", state.botOpening, 0, state.seenPos);
       state.hintMove = g0.move;
@@ -163,14 +166,18 @@ function onTap(r, c) {
   const [sr, sc] = state.selected;
   state.selected = null;
   if (cell && white(cell) === w) { if (sr !== r || sc !== c) state.selected = [r, c]; render(); return; }
+  const mvKey = posKey(state.grid, state.turn) + ":" + sqName(sr, sc) + sqName(r, c);
+  if (mvKey === state.lastActionKey) { render(); return; }
   const ok = validMoves(state.grid, state.turn).some((m) => m[0] === sr && m[1] === sc && m[2] === r && m[3] === c);
   if (!ok) { state.status = "Заборонено: " + sqName(sr, sc) + " -> " + sqName(r, c); render(); return; }
+  state.lastActionKey = mvKey;
   state.history.push({ grid: copyG(state.grid), turn: state.turn, lastMove: state.lastMove });
   stepPiece(state.grid, [sr, sc, r, c]);
   const pk = posKey(state.grid, w ? "b" : "w");
   state.seenPos[pk] = (state.seenPos[pk] || 0) + 1;
   const mv = sqName(sr, sc) + sqName(r, c);
   state.lastMove = [sr, sc, r, c];
+  state.animateMove = true;
   state.hintMove = null;
   state.coachText = explainMoveForCoach(state.history[state.history.length - 1].grid, w ? "w" : "b", [sr, sc, r, c]);
   if (state.mode === "solo") {
@@ -178,16 +185,15 @@ function onTap(r, c) {
     state.status = "Хід " + mv + " | далі " + (state.turn === "w" ? "білі" : "чорні");
   } else {
     const botSide = state.playerSide === "w" ? "b" : "w";
-    const prevGrid = state.history[state.history.length - 1].grid;
-    const bestNow = state.mode === "trainer" ? buildTrainerGuide(prevGrid, state.playerSide, state.botOpening, state.playerPly, state.seenPos) : null;
+    const prevHint = state.hintMove;
     state.playerPly += 1;
     const rep = botMove(botSide);
     state.turn = state.playerSide;
-    if (state.mode === "trainer" && bestNow) {
-      const recUci = bestNow.move ? sqName(bestNow.move[0], bestNow.move[1]) + sqName(bestNow.move[2], bestNow.move[3]) : "";
+    if (state.mode === "trainer") {
+      const recUci = prevHint ? sqName(prevHint[0], prevHint[1]) + sqName(prevHint[2], prevHint[3]) : "";
       const nextGuide = buildTrainerGuide(state.grid, state.playerSide, state.botOpening, state.playerPly, state.seenPos);
       state.hintMove = nextGuide.move;
-      const evalPlayed = -negamax(state.grid, state.playerSide, 1, -99999, 99999, 1);
+      const evalPlayed = evaluatePos(state.grid, state.playerSide);
       const isWeak = recUci && mv !== recUci && evalPlayed < -120;
       state.coachText = (isWeak ? "Невдалий хід " + mv + ": втрачає позицію чи матеріал. Краще було " + recUci + ". " : "Хід " + mv + " прийнято. ") + nextGuide.text;
       state.status = "Тренажер | Ти: " + mv + (rep ? " | Суперник: " + rep : " | Кінець партії");
@@ -245,7 +251,7 @@ function render() {
     const pCode = state.grid[r][c];
     if (pCode) {
       sq.innerHTML = pieceSvgHtml(pCode);
-      if (state.lastMove && state.lastMove[2] === r && state.lastMove[3] === c) {
+      if (state.animateMove && state.lastMove && state.lastMove[2] === r && state.lastMove[3] === c) {
         const el = sq.firstElementChild;
         const sign = state.flipped ? -1 : 1;
         el.style.setProperty("--dx", (state.lastMove[1] - state.lastMove[3]) * 100 * sign + "%");
@@ -267,7 +273,7 @@ function render() {
   }));
   bot.appendChild(mkBtn("Повернути", state.flipped, () => { state.flipped = !state.flipped; render(); }));
   bot.appendChild(mkBtn("Підказка", Boolean(state.hintMove), () => {
-    const best = chooseBestEngineMove(state.grid, state.turn, "hard", state.seenPos);
+    const best = chooseBestEngineMove(state.grid, state.turn, "hint", state.seenPos);
     if (!best) { state.coachText = "У цій позиції доступних ходів немає."; render(); return; }
     state.hintMove = best;
     const tip = explainMoveForCoach(state.grid, state.turn, best);
@@ -281,6 +287,7 @@ function render() {
   coach.className = "coach-box";
   coach.textContent = state.coachText;
   root.appendChild(coach);
+  state.animateMove = false;
 }
-fetch("data/lessons.json?v=27").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
+fetch("data/lessons.json?v=28").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
 resetGame();
