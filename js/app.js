@@ -15,10 +15,10 @@ const OPENINGS = ["free", "london", "grob", "larsen"];
 const THEME_UA = { classic: "Класика", oak: "Дуб", diamond: "Алмаз" };
 const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
 const state = {
-  version: "v29", seenPos: {}, mode: "bot", level: "medium", theme: "classic", botOpening: "free", playerSide: "w", botPly: 0, playerPly: 0,
+  version: "v30", seenPos: {}, mode: "bot", level: "medium", theme: "classic", botOpening: "free", playerSide: "w", botPly: 0, playerPly: 0,
   flipped: false, grid: [], turn: "w", selected: null,
-  lastMove: null, animateMove: false, lastActionKey: "", hintMove: null, coachText: "Натисни «Підказка» у будь-який момент партії — отримаєш хід і розбір позиції.", history: [], lessons: [], lessonIdx: 0,
-  status: "Версія v29: твій хід (білі)"
+  lastMove: null, gameOver: false, animateMove: false, lastActionKey: "", hintMove: null, coachText: "Натисни «Підказка» у будь-який момент партії — отримаєш хід і розбір позиції.", history: [], lessons: [], lessonIdx: 0,
+  status: "Версія v30: твій хід (білі)"
 };
 const inside = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
 const white = (p) => p !== "" && p === p.toUpperCase();
@@ -127,6 +127,7 @@ function resetGame() {
   state.turn = "w";
   state.selected = null;
   state.lastMove = null;
+  state.gameOver = false;
   state.animateMove = false;
   state.lastActionKey = "";
   state.hintMove = null;
@@ -146,7 +147,7 @@ function resetGame() {
       state.coachText = gb.text;
     }
   } else {
-    state.status = state.mode === "trainer" ? "Тренажер (" + BOT_OPENINGS[state.botOpening].name + "): твій хід (білі)" : "Версія v29: твій хід (білі)";
+    state.status = state.mode === "trainer" ? "Тренажер (" + BOT_OPENINGS[state.botOpening].name + "): твій хід (білі)" : "Версія v30: твій хід (білі)";
     if (state.mode === "trainer") {
       const g0 = buildTrainerGuide(state.grid, "w", state.botOpening, 0, state.seenPos);
       state.hintMove = g0.move;
@@ -158,6 +159,7 @@ function resetGame() {
   render();
 }
 function onTap(r, c) {
+  if (state.gameOver) return;
   const w = state.turn === "w", cell = state.grid[r][c];
   if (!state.selected) {
     if (cell && white(cell) === w) { state.selected = [r, c]; render(); }
@@ -198,7 +200,15 @@ function onTap(r, c) {
       state.coachText = (isWeak ? "Невдалий хід " + mv + ": втрачає позицію чи матеріал. Краще було " + recUci + ". " : "Хід " + mv + " прийнято. ") + nextGuide.text;
       state.status = "Тренажер | Ти: " + mv + (rep ? " | Суперник: " + rep : " | Кінець партії");
     } else {
-      state.status = "Ти: " + mv + (rep ? " | Бот: " + rep : " | Кінець партії");
+      const repInfo = inspectPosition(state.grid, state.playerSide);
+      const posTxt = buildPositionReport(state.grid, state.playerSide);
+      state.coachText = repInfo.status === "ok" ? state.coachText.split(" Король ")[0] + " " + posTxt : posTxt;
+      if (repInfo.status === "checkmate" || repInfo.status === "stalemate") {
+        state.gameOver = true;
+        state.status = (repInfo.status === "checkmate" ? "МАТ! " : "ПАТ! ") + "Ти: " + mv + (rep ? " | Бот: " + rep : "");
+      } else {
+        state.status = (repInfo.status === "check" ? "ШАХ! " : "") + "Ти: " + mv + (rep ? " | Бот: " + rep : "");
+      }
     }
   }
   render();
@@ -295,5 +305,5 @@ function render() {
   root.appendChild(coach);
   state.animateMove = false;
 }
-fetch("data/lessons.json?v=29").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
+fetch("data/lessons.json?v=30").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
 resetGame();

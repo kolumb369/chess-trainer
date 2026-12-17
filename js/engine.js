@@ -318,11 +318,119 @@ function analyzeMoveDetailed(prevG, nextG, side, m, seenPos) {
   const risk = hanging
     ? `Увага: фігура на ${sqName(m[2], m[3])} потрапляє під удар.`
     : "Фігура не підставлена під пряме взяття.";
-  const kingWarn = kingInCheck(nextG, side) ? "Король у небезпеці!" : "Король захищений.";
+  const kingWarn = buildPositionReport(nextG, side);
   const nextTxt = oppReply
     ? `Ймовірна відповідь суперника: ${sqName(oppReply[0], oppReply[1])}→${sqName(oppReply[2], oppReply[3])}.`
     : "У суперника немає легальних ходів.";
   return `${grade} (${mvUci}). ${alt} ` +
     (tac.length ? `Тактика: ${tac.join(", ")}. ` : "Позиційний маневр без прямої вилки. ") +
     `${risk} ${kingWarn} ${nextTxt}`;
+}
+function attackersOfSquare(g, targetR, targetC, bySide) {
+  const isW = bySide === "w";
+  const hits = [];
+  for (const m of rawMoves(g, bySide)) {
+    if (m[2] === targetR && m[3] === targetC) {
+      const p = g[m[0]][m[1]];
+      if (p && white(p) === isW) {
+        hits.push({
+          piece: p,
+          name: MAT_NAME[p.toLowerCase()],
+          from: sqName(m[0], m[1])
+        });
+      }
+    }
+  }
+  return hits;
+}
+
+function findKingSquare(g, side) {
+  const k = side === "w" ? "K" : "k";
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    if (g[r][c] === k) return [r, c];
+  }
+  return null;
+}
+
+function inspectPosition(g, side) {
+  const opp = side === "w" ? "b" : "w";
+  const ksq = findKingSquare(g, side);
+  const attackers = ksq ? attackersOfSquare(g, ksq[0], ksq[1], opp) : [];
+  const inChk = attackers.length > 0;
+  const leg = validMoves(g, side);
+  const status = !leg.length ? (inChk ? "checkmate" : "stalemate") : (inChk ? "check" : "ok");
+  return {
+    status,
+    inCheck: inChk,
+    kingSq: ksq ? sqName(ksq[0], ksq[1]) : null,
+    attackers,
+    legalCount: leg.length
+  };
+}
+function findHangingPieces(g, side) {
+  const isW = side === "w";
+  const opp = isW ? "b" : "w";
+  const out = [];
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const p = g[r][c];
+    if (!p || white(p) !== isW || p.toLowerCase() === "k") continue;
+    const foes = attackersOfSquare(g, r, c, opp);
+    if (!foes.length) continue;
+    const friends = attackersOfSquare(g, r, c, side);
+    const minFoe = Math.min(...foes.map((x) => ENG_VAL[x.piece.toLowerCase()]));
+    const myVal = ENG_VAL[p.toLowerCase()];
+    if (!friends.length || minFoe < myVal) {
+      out.push(`${MAT_NAME[p.toLowerCase()]} на ${sqName(r, c)}`);
+    }
+  }
+  return out;
+}
+
+function findMateThreat(g, attackerSide, maxPlies) {
+  const defSide = attackerSide === "w" ? "b" : "w";
+  const list = validMoves(g, attackerSide);
+  for (const m of list) {
+    const g1 = copyG(g);
+    stepPiece(g1, m);
+    const info1 = inspectPosition(g1, defSide);
+    if (info1.status === "checkmate") {
+      return { plies: 1, uci: sqName(m[0], m[1]) + "→" + sqName(m[2], m[3]) };
+    }
+    if (maxPlies >= 2 && info1.inCheck) {
+      const defs = validMoves(g1, defSide);
+      if (defs.length && defs.every((dm) => {
+        const g2 = copyG(g1);
+        stepPiece(g2, dm);
+        return Boolean(findMateThreat(g2, attackerSide, 1));
+      })) {
+        return { plies: 2, uci: sqName(m[0], m[1]) + "→" + sqName(m[2], m[3]) };
+      }
+    }
+  }
+  return null;
+}
+
+function buildPositionReport(g, side) {
+  const opp = side === "w" ? "b" : "w";
+  const info = inspectPosition(g, side);
+  const who = info.attackers.map((a) => `${a.name} (${a.from})`).join(", ");
+  if (info.status === "checkmate") {
+    return `МАТ на ${info.kingSq}! Атакує: ${who}. Легальних ходів: 0 — король не може відійти, перекрити лінію чи забрати атакуючу фігуру. Партію завершено.`;
+  }
+  if (info.status === "stalemate") {
+    return `ПАТ: король на ${info.kingSq} не під ударом, але легальних ходів 0. Нічия.`;
+  }
+  const notes = [];
+  if (info.status === "check") {
+    notes.push(`ШАХ королю на ${info.kingSq}! Атакує: ${who}. Потрібно відійти, перекрити лінію або забрати фігуру.`);
+  }
+  const mate = findMateThreat(g, opp, 2);
+  if (mate) {
+    notes.push(`Загроза мату у ${mate.plies} хід(и): суперник готує ${mate.uci}.`);
+  }
+  const hang = findHangingPieces(g, side);
+  if (hang.length) {
+    notes.push(`Незахищені або під вигідним ударом: ${hang.join(", ")}.`);
+  }
+  return notes.length ? notes.join(" ") : `Король на ${info.kingSq} не під шахом, прямих загроз мату немає.`;
 }
