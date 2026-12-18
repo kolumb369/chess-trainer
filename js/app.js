@@ -34,7 +34,7 @@ function refreshTrainerAdvisor() {
 }
 function renderBitmapTitle(text) {
   return `<div class="bmp-word">` + text.toUpperCase().split("").map((ch) =>
-    ch === " " ? `<span class="bmp-gap"></span>` : `<img src="assets/font/${ch}.png?v=98" alt="${ch}">`
+    ch === " " ? `<span class="bmp-gap"></span>` : `<img src="assets/font/${ch}.png?v=101" alt="${ch}">`
   ).join("") + `</div>`;
 }
 function finalizeIfTerminal(sideToMove) {
@@ -55,7 +55,7 @@ function spawnEmotePopup(emId) {
   const stg = document.createElement("div");
   stg.className = "emote-stage";
   const img = document.createElement("img");
-  img.src = "assets/emotes/" + emId + ".png?v=98";
+  img.src = "assets/emotes/" + emId + ".png?v=101";
   img.alt = "";
   stg.appendChild(img);
   stg.addEventListener("animationend", () => stg.remove(), { once: true });
@@ -539,9 +539,9 @@ function renderMenuOrSettings(root) {
   const curAv = AVATARS.find((a) => a.id === state.cfg.avatar) || AVATARS[0];
   card.className = "menu-card" + (state.screen === "menu" ? " menu-bg" : " sub-gold");
   if (state.screen === "menu") {
-    const avHtml = `<img src="assets/avatar-main.png?v=98" alt="">`;
+    const avHtml = `<img src="assets/avatar-main.png?v=101" alt="">`;
     const crown = `<svg class="mateus-crown" viewBox="0 0 36 20"><path fill="#e8c97a" d="M3 16L1 5l9 5 8-8 8 8 9-5-2 11z"/></svg>`;
-    card.innerHTML = `<img class="menu-bg-img" src="assets/menu-bg.png?v=98" alt=""><div class="mateus-brand"><div class="mateus-avatar">${avHtml}</div>${crown}${renderBitmapTitle("MATEUS CHESS")}<p class="menu-sub">THINK. PLAN. WIN.</p><div class="mateus-rule">◆</div></div>`;
+    card.innerHTML = `<img class="menu-bg-img" src="assets/menu-bg.png?v=101" alt=""><div class="mateus-brand"><div class="mateus-avatar">${avHtml}</div>${crown}${renderBitmapTitle("MATEUS CHESS")}<p class="menu-sub">THINK. PLAN. WIN.</p><div class="mateus-rule">◆</div></div>`;
     const list = document.createElement("div");
     list.className = "mateus-list";
     const items = [
@@ -747,6 +747,41 @@ function renderMenuOrSettings(root) {
     addOpt("Автопідказки в тренажері: " + (state.cfg.autoHint ? "Так" : "Ні"), state.cfg.autoHint, () => {
       state.cfg.autoHint = !state.cfg.autoHint; saveCfg(state.cfg); render();
     });
+    const bTitle = document.createElement("div");
+    bTitle.className = "drawer-sec";
+    bTitle.textContent = "Вибір дошки";
+    card.appendChild(bTitle);
+    const bWrap = document.createElement("div");
+    bWrap.className = "pset-grid";
+    THEMES.forEach((th) => {
+      const act = state.theme === th;
+      const b = mkBtn(THEME_UA[th], act, () => {
+        state.theme = th;
+        state.cfg.boardTheme = th;
+        saveCfg(state.cfg);
+        render();
+      });
+      b.className = "mateus-item" + (act ? " active" : "");
+      bWrap.appendChild(b);
+    });
+    card.appendChild(bWrap);
+    const pTitle = document.createElement("div");
+    pTitle.className = "drawer-sec";
+    pTitle.textContent = "Вибір фігур (6 комплектів)";
+    card.appendChild(pTitle);
+    const psWrap = document.createElement("div");
+    psWrap.className = "pset-grid";
+    PIECE_SETS_6.forEach((item) => {
+      const act = (state.cfg.pieceSet || "wood") === item.key;
+      const b = mkBtn(item.label, act, () => {
+        state.cfg.pieceSet = item.key;
+        saveCfg(state.cfg);
+        render();
+      });
+      b.className = "mateus-item" + (act ? " active" : "");
+      psWrap.appendChild(b);
+    });
+    card.appendChild(psWrap);
     card.appendChild(buildTimePickerWidget(() => render()));
     const backLbl = state.prevScreen === "game" ? "Назад до партії" : "Назад у меню";
     addOpt(backLbl, true, () => { state.screen = state.prevScreen || "menu"; render(); });
@@ -788,7 +823,7 @@ function render() {
   const eloMap = { easy: "400", medium: "600", hard: "1100" };
   const oppCard = document.createElement("div");
   oppCard.className = "p-card" + (state.turn !== state.playerSide ? " turn-active" : "");
-  oppCard.innerHTML = `<div class="p-badge"><img src="assets/pieces/bQ.png?v=98" alt=""></div><div class="p-meta"><span class="p-name">${MODE_UA[state.mode]}: ${LEVEL_UA[state.level]}</span><span class="p-elo">ELO ≈ ${eloMap[state.level] || "600"}</span></div><img class="emote-pop" src="assets/emotes/${state.botEmote || "e1"}.png?v=98" title="${BOT_QUIPS[state.botEmote] || ""}" alt=""><div class="p-clock" id="clock-opp">⏱ 10:00</div>`;
+  oppCard.innerHTML = `<div class="p-badge"><img src="assets/pieces/bQ.png?v=101" alt=""></div><div class="p-meta"><span class="p-name">${MODE_UA[state.mode]}: ${LEVEL_UA[state.level]}</span><span class="p-elo">ELO ≈ ${eloMap[state.level] || "600"}</span></div><img class="emote-pop" src="assets/emotes/${state.botEmote || "e1"}.png?v=101" title="${BOT_QUIPS[state.botEmote] || ""}" alt=""><div class="p-clock" id="clock-opp">⏱ 10:00</div>`;
   root.appendChild(oppCard);
   root.appendChild(buildEvalBarEl(state.grid));
   const frame = document.createElement("div");
@@ -841,7 +876,7 @@ function render() {
 
   const meCard = document.createElement("div");
   meCard.className = "p-card" + (state.turn === state.playerSide ? " turn-active" : "");
-  meCard.innerHTML = `<div class="p-badge"><img src="assets/avatar-main.png?v=98" alt=""></div><div class="p-meta"><span class="p-name">${state.cfg.nickname || "Ви"}<span class="mat-pill">${(() => { const d = computeMaterial(state.grid, state.playerSide).diff; return d > 0 ? "+" + d : d; })()}</span></span><span class="p-elo">ELO: ${500 + (state.cfg.points || 0)}</span></div>${state.meEmote ? `<img class="emote-pop" src="assets/emotes/${state.meEmote}.png?v=98" alt="">` : ""}<div class="p-clock" id="clock-me">⏱ 10:00</div>`;
+  meCard.innerHTML = `<div class="p-badge"><img src="assets/avatar-main.png?v=101" alt=""></div><div class="p-meta"><span class="p-name">${state.cfg.nickname || "Ви"}<span class="mat-pill">${(() => { const d = computeMaterial(state.grid, state.playerSide).diff; return d > 0 ? "+" + d : d; })()}</span></span><span class="p-elo">ELO: ${500 + (state.cfg.points || 0)}</span></div>${state.meEmote ? `<img class="emote-pop" src="assets/emotes/${state.meEmote}.png?v=101" alt="">` : ""}<div class="p-clock" id="clock-me">⏱ 10:00</div>`;
   const emBtn = mkBtn("😏", state.emoteOpen, () => { state.emoteOpen = !state.emoteOpen; render(); });
   emBtn.className = "emote-btn";
   meCard.appendChild(emBtn);
@@ -852,7 +887,7 @@ function render() {
     PLAYER_EMOTES.forEach((em) => {
       const b = document.createElement("button");
       b.className = "emote-pick";
-      b.innerHTML = `<img src="assets/emotes/${em.id}.png?v=98" alt=""><span>${em.label}</span>`;
+      b.innerHTML = `<img src="assets/emotes/${em.id}.png?v=101" alt=""><span>${em.label}</span>`;
       b.onclick = () => { state.meEmote = em.id; state.emoteOpen = false; render(); spawnEmotePopup(em.id); };
       tray.appendChild(b);
     });
@@ -1062,6 +1097,37 @@ function render() {
     colBar.appendChild(mkBtn("За чорних", state.chosenColor === "b", () => { state.chosenColor = "b"; state.drawerOpen = false; resetGame(); }));
     colBar.appendChild(mkBtn("Повернути", state.flipped, () => { state.flipped = !state.flipped; render(); }));
     panel.appendChild(colBar);
+    const bSec = document.createElement("div");
+    bSec.className = "drawer-sec";
+    bSec.textContent = "Дошка";
+    panel.appendChild(bSec);
+    const bGrid = document.createElement("div");
+    bGrid.className = "pset-grid";
+    THEMES.forEach((th) => {
+      const b = mkBtn(THEME_UA[th], state.theme === th, () => {
+        state.theme = th;
+        state.cfg.boardTheme = th;
+        saveCfg(state.cfg);
+        render();
+      });
+      bGrid.appendChild(b);
+    });
+    panel.appendChild(bGrid);
+    const pSec = document.createElement("div");
+    pSec.className = "drawer-sec";
+    pSec.textContent = "Фігури (6 видів)";
+    panel.appendChild(pSec);
+    const pGrid = document.createElement("div");
+    pGrid.className = "pset-grid";
+    PIECE_SETS_6.forEach((item) => {
+      const b = mkBtn(item.label, (state.cfg.pieceSet || "wood") === item.key, () => {
+        state.cfg.pieceSet = item.key;
+        saveCfg(state.cfg);
+        render();
+      });
+      pGrid.appendChild(b);
+    });
+    panel.appendChild(pGrid);
     panel.appendChild(buildTimePickerWidget(resetGame));
 
     const mat = computeMaterial(state.grid, state.playerSide);
@@ -1082,7 +1148,7 @@ function render() {
   syncClockDom();
   state.animateMove = false;
 }
-fetch("data/lessons.json?v=98").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
+fetch("data/lessons.json?v=101").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
 resetGame();
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=98").catch(() => {});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=101").catch(() => {});

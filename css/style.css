@@ -501,7 +501,7 @@ body .menu-card.menu-bg .mateus-brand > .mateus-avatar {
 
 /* v81-match-ui */
 body.in-game {
-  background: #0d0a06 url("../assets/game-bg.png?v=98") center/cover no-repeat fixed !important;
+  background: #0d0a06 url("../assets/game-bg.png?v=101") center/cover no-repeat fixed !important;
   padding: 8px 10px !important;
 }
 .m-head {
@@ -581,7 +581,7 @@ body.in-game {
 .board-frame .board {
   border: 1px solid rgba(212, 175, 55, .65);
   border-radius: 4px;
-  background: #1b140d url("../assets/board-marble.png?v=98") center/100% 100% no-repeat;
+  background: #1b140d url("../assets/board-marble.png?v=101") center/100% 100% no-repeat;
   box-shadow: none;
 }
 .board-frame .board.theme-classic .light,
@@ -888,7 +888,7 @@ body.in-game .board-frame .sel::before {
   padding: 20px 18px 28px;
   align-content: start;
   justify-items: center;
-  background: #0d0a06 url("../assets/game-bg.png?v=98") center/cover no-repeat fixed;
+  background: #0d0a06 url("../assets/game-bg.png?v=101") center/cover no-repeat fixed;
   box-shadow: none;
 }
 .sub-gold::before {
@@ -969,7 +969,7 @@ body.in-game .board-frame .sel::before {
 }
 .review-frame .board {
   width: 100% !important;
-  background: #1b140d url("../assets/board-marble.png?v=98") center/117% 117% no-repeat !important;
+  background: #1b140d url("../assets/board-marble.png?v=101") center/117% 117% no-repeat !important;
 }
 .review-frame .board .light { background: rgba(246, 232, 204, 0.42) !important; }
 .review-frame .board .dark { background: rgba(74, 60, 44, 0.44) !important; }
@@ -1151,13 +1151,13 @@ body.in-game .board-frame.frame-emerald {
   background: linear-gradient(180deg, rgba(16, 36, 28, .95), rgba(8, 19, 15, .97)) !important;
 }
 body.in-game .board-frame .board.theme-oak {
-  background: #6d4726 url("../assets/board-oak.png?v=98") center/100% 100% no-repeat !important;
+  background: #6d4726 url("../assets/board-oak.png?v=101") center/100% 100% no-repeat !important;
 }
 body.in-game .board-frame .board.theme-diamond {
-  background: #334155 url("../assets/board-diamond.png?v=98") center/100% 100% no-repeat !important;
+  background: #334155 url("../assets/board-diamond.png?v=101") center/100% 100% no-repeat !important;
 }
 body.in-game .board-frame .board.theme-emerald {
-  background: #1d4033 url("../assets/board-emerald.png?v=98") center/100% 100% no-repeat !important;
+  background: #1d4033 url("../assets/board-emerald.png?v=101") center/100% 100% no-repeat !important;
 }
 body.in-game .board-frame .board.theme-oak .light,
 body.in-game .board-frame .board.theme-oak .dark,
@@ -1282,7 +1282,7 @@ body.in-game .board-frame .board.theme-emerald .dark {
 /* v89-textured-buttons */
 .mateus-item,
 .drawer-panel button {
-  background: transparent url("../assets/ui/btn-idle.png?v=98") center/100% 100% no-repeat !important;
+  background: transparent url("../assets/ui/btn-idle.png?v=101") center/100% 100% no-repeat !important;
   border: 0 !important;
   clip-path: none !important;
   color: #fff6db !important;
@@ -1292,13 +1292,13 @@ body.in-game .board-frame .board.theme-emerald .dark {
 }
 .mateus-item.active,
 .drawer-panel button.active {
-  background: transparent url("../assets/ui/btn-active.png?v=98") center/100% 100% no-repeat !important;
+  background: transparent url("../assets/ui/btn-active.png?v=101") center/100% 100% no-repeat !important;
   border: 0 !important;
   color: #fffdf5 !important;
 }
 .act-btn,
 .move-chip {
-  background: transparent url("../assets/ui/btn-act.png?v=98") center/100% 100% no-repeat !important;
+  background: transparent url("../assets/ui/btn-act.png?v=101") center/100% 100% no-repeat !important;
   border: 0 !important;
   color: #fff6db !important;
   font-family: "Cormorant Garamond", Georgia, serif !important;
@@ -1307,7 +1307,7 @@ body.in-game .board-frame .board.theme-emerald .dark {
 }
 .m-icon-btn,
 .emote-btn {
-  background: transparent url("../assets/ui/btn-icon.png?v=98") center/100% 100% no-repeat !important;
+  background: transparent url("../assets/ui/btn-icon.png?v=101") center/100% 100% no-repeat !important;
   border: 0 !important;
   color: #fde68a !important;
 }
