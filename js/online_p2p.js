@@ -35,26 +35,57 @@ function sendOnlinePacket(pkt) {
   }
 }
 
+function initCleanOnlineMatch(myColor) {
+  state.grid = startGrid();
+  state.turn = "w";
+  state.chosenColor = myColor;
+  state.playerSide = myColor;
+  state.flipped = myColor === "b";
+  state.selected = null;
+  state.lastMove = null;
+  state.hintMove = null;
+  state.threatMoves = [];
+  state.altMoves = [];
+  state.advisor = null;
+  state.history = [];
+  state.matchMoves = [];
+  state.castle = cloneCastle(FRESH_CASTLE);
+  state.ep = null;
+  state.halfMoves = 0;
+  state.seenPos = {};
+  state.playerPly = 0;
+  state.botPly = 0;
+  state.busy = false;
+  state.gameOver = false;
+  state.ratedDone = false;
+  state.endSummary = null;
+  state.pendingPromo = null;
+  state.confirmAct = null;
+  state.mistakeChoice = null;
+  state.animateMove = false;
+  state.drawerOpen = false;
+  state.screen = "game";
+  if (typeof applySelectedTimeControl === "function") {
+    applySelectedTimeControl();
+  }
+  state.status = myColor === "w" ? "Онлайн: твій хід (білі)" : "Онлайн: хід суперника (білі)";
+  state.coachText = myColor === "w" ? "Партія почалася! Зроби перший хід білими." : "Партія почалася! Очікуй перший хід білих.";
+  render();
+}
+
 function wireOnlineConn(conn, isHost) {
   const on = ensureOnlineState();
   on.conn = conn;
   conn.on("open", () => {
     on.active = true;
     const myColor = isHost ? "w" : "b";
-    state.mode = "solo";
-    state.chosenColor = myColor;
-    state.playerSide = myColor;
-    state.flipped = myColor === "b";
     if (isHost) {
       sendOnlinePacket({
         type: "start",
         hostName: state.cfg.nickname || "Гравець",
         timeMode: state.cfg.timeMode || "10+0"
       });
-      state.screen = "game";
-      resetGame();
-      state.status = "Онлайн: твій хід (білі)";
-      render();
+      initCleanOnlineMatch(myColor);
     } else {
       sendOnlinePacket({
         type: "hello",
@@ -69,39 +100,51 @@ function wireOnlineConn(conn, isHost) {
       render();
     } else if (msg.type === "start") {
       on.oppName = msg.hostName || "Суперник";
-      if (msg.timeMode) {
-        state.cfg.timeMode = msg.timeMode;
-        if (typeof applySelectedTimeControl === "function") applySelectedTimeControl();
-      }
-      state.mode = "solo";
-      state.chosenColor = "b";
-      state.playerSide = "b";
-      state.flipped = true;
-      state.screen = "game";
-      resetGame();
-      state.status = "Онлайн: хід суперника (білі)";
-      render();
-    } else if (msg.type === "move" && Array.isArray(msg.mv)) {
+      if (msg.timeMode) state.cfg.timeMode = msg.timeMode;
+      initCleanOnlineMatch("b");
+    } else if (msg.type === "move" && Array.isArray(msg.mv) && !state.gameOver) {
       const mv = msg.mv;
+      const mover = state.turn;
+      if (mover === state.playerSide) return;
       stepPiece(state.grid, mv, state);
       if (Array.isArray(state.matchMoves)) state.matchMoves.push(mv);
       state.lastMove = mv;
       state.animateMove = true;
+      state.selected = null;
+      state.busy = false;
       if (!state.clockStarted) {
         state.clockStarted = true;
         state.lastTickMs = Date.now();
       }
-      if (typeof addIncrementForSide === "function") addIncrementForSide(state.turn);
-      state.turn = state.turn === "w" ? "b" : "w";
+      if (typeof addIncrementForSide === "function") addIncrementForSide(mover);
+      state.turn = mover === "w" ? "b" : "w";
+      state.status = state.turn === state.playerSide ? "Онлайн: твій хід" : "Онлайн: хід суперника";
       if (typeof playMoveTone === "function") playMoveTone(false);
       if (typeof finalizeIfTerminal === "function") finalizeIfTerminal(state.turn);
       render();
+    } else if (msg.type === "resign" && !state.gameOver) {
+      if (typeof finishMatchWithReason === "function") {
+        finishMatchWithReason(1, "Суперник здався");
+        render();
+      }
+    } else if (msg.type === "draw" && !state.gameOver) {
+      if (typeof finishMatchWithReason === "function") {
+        finishMatchWithReason(0.5, "Нічия за згодою гравців");
+        render();
+      }
+    } else if (msg.type === "emote" && msg.id && typeof spawnEmotePopup === "function") {
+      spawnEmotePopup(msg.id);
     }
   });
   conn.on("close", () => {
     on.active = false;
     on.statusText = "Суперник відʼєднався.";
-    if (state.screen === "online") render();
+    if (state.screen === "game" && !state.gameOver) {
+      state.status = "Суперник відʼєднався";
+      render();
+    } else if (state.screen === "online") {
+      render();
+    }
   });
 }
 
