@@ -401,6 +401,7 @@ function resetGame() {
 }
 function onTap(r, c) {
   if (state.gameOver || state.mistakeChoice) return;
+  if (state.online && state.online.active && state.turn !== state.playerSide) return;
   const w = state.turn === "w", cell = state.grid[r][c];
   if (!state.selected) {
     if (cell && white(cell) === w) { state.selected = [r, c]; render(); }
@@ -417,6 +418,7 @@ function onTap(r, c) {
   const wasCap = Boolean(state.grid[r][c]);
   stepPiece(state.grid, [sr, sc, r, c], state);
   if (Array.isArray(state.matchMoves)) state.matchMoves.push([sr, sc, r, c]);
+  if (typeof state.online === "object" && state.online && state.online.active && typeof sendOnlinePacket === "function") sendOnlinePacket({ type: "move", mv: [sr, sc, r, c] });
   if (!state.clockStarted && (state.mode === "solo" || (w ? "w" : "b") === state.playerSide)) { state.clockStarted = true; state.lastTickMs = Date.now(); }
   if (state.clockStarted) addIncrementForSide(w ? "w" : "b");
   if (finalizeIfTerminal(w ? "b" : "w")) { render(); return; }
@@ -504,6 +506,7 @@ function renderMenuOrSettings(root) {
       ["M7 20h10v-2H7zm2-3h6l1-6-3-3 1-3-4 1-2 4 2 2z", "Грати", state.menuActive === "Грати", () => { state.menuActive = "Грати"; state.mode = "bot"; state.screen = "game"; resetGame(); }],
       ["M4 18h3v-6H4zm6 0h3V9h-3zm6 0h3V5h-3z", "Тренування", state.menuActive === "Тренування", () => { state.menuActive = "Тренування"; state.mode = "trainer"; state.screen = "game"; resetGame(); }],
       ["M4 4h16v14H6l-2 2z", "Сам із собою", state.menuActive === "Сам із собою", () => { state.menuActive = "Сам із собою"; state.mode = "solo"; state.screen = "game"; resetGame(); }],
+      ["M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 14.9V19h-2v-2.1A7 7 0 0 1 5.1 11H7a5 5 0 0 0 10 0h1.9a7 7 0 0 1-5.9 5.9z", "Онлайн пошук", state.menuActive === "Онлайн пошук", () => { state.menuActive = "Онлайн пошук"; state.screen = "online"; render(); }],
       ["M4 5h7v14H4zm9 0h7v14h-7z", "Дебюти", state.menuActive === "Дебюти", () => { state.menuActive = "Дебюти"; state.mode = "trainer"; state.drawerOpen = true; state.screen = "game"; resetGame(); }],
       ["M6 4h12v4a6 6 0 0 1-12 0zm4 12h4v3h-4z", "Рейтинг", state.menuActive === "Рейтинг", () => { state.menuActive = "Рейтинг"; state.prevScreen = "menu"; state.screen = "rating"; render(); }],
       ["M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0-5l2 2 3-1 1 3 3 1-1 3 1 3-3 1-1 3-3-1-2 2-2-2-3 1-1-3-3-1 1-3-1-3 3-1 1-3 3 1z", "Налаштування", state.menuActive === "Налаштування", () => { state.menuActive = "Налаштування"; state.prevScreen = "menu"; state.screen = "settings"; render(); }]
@@ -516,6 +519,8 @@ function renderMenuOrSettings(root) {
       list.appendChild(b);
     });
     card.appendChild(list);
+  } else if (state.screen === "online") {
+    renderOnlineCard(card);
   } else if (state.screen === "rating") {
     const myElo = 500 + (state.cfg.points || 0);
     const st = state.cfg.stats || { wins: 0, draws: 0, losses: 0 };

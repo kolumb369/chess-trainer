@@ -1,7 +1,7 @@
 {
   "name": "Mateus Chess",
   "short_name": "Mateus Chess",
-  "start_url": "./?v=116",
+  "start_url": "./?v=117",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#0d0a06",
