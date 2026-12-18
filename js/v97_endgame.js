@@ -38,8 +38,7 @@ function finishMatchWithReason(score, reasonText) {
   const isOnline = Boolean(state.online && state.online.active);
   const isTrainer = state.mode === "trainer" && !isOnline;
   const isRated = isOnline || (state.mode !== "solo" && state.mode !== "trainer");
-  const titleEn = score === 1 ? "VICTORY" : score === 0 ? "DEFEAT" : "DRAW";
-  const resUa = score === 1 ? "ПЕРЕМОГА" : score === 0 ? "ПОРАЗКА" : "НІЧИЯ";
+  const outcome = score === 1 ? "ПЕРЕМОГА" : score === 0 ? "ПОРАЗКА" : "НІЧИЯ";
   const variant = score === 1 ? "victory" : score === 0 ? "defeat" : "draw";
   const oldElo = 500 + (state.cfg.points || 0);
   const oppElo = isOnline ? 500 : (typeof currentOppElo === "function" ? currentOppElo() : 600);
@@ -53,7 +52,7 @@ function finishMatchWithReason(score, reasonText) {
   if (isTrainer && !state.ratedDone) {
     state.ratedDone = true;
     const games = Array.isArray(state.cfg.games) ? state.cfg.games : [];
-    games.unshift({ res: resUa, reason: reasonText, opp: "Тренажер (" + LEVEL_UA[state.level] + ")", oppElo, delta: "0", eloAfter: oldElo, duration: durationStr, side: state.playerSide, moves: movesCopy });
+    games.unshift({ res: outcome, reason: reasonText, opp: "Тренажер (" + LEVEL_UA[state.level] + ")", oppElo, delta: "0", eloAfter: oldElo, duration: durationStr, side: state.playerSide, moves: movesCopy });
     state.cfg.games = games.slice(0, 12);
     saveCfg(state.cfg);
   } else if (isRated && !state.ratedDone) {
@@ -69,21 +68,21 @@ function finishMatchWithReason(score, reasonText) {
     state.cfg.stats = st;
     const sign = delta >= 0 ? "+" + delta : String(delta);
     const games = Array.isArray(state.cfg.games) ? state.cfg.games : [];
-    games.unshift({ res: resUa, reason: reasonText, opp: oppName, oppElo, delta: sign, eloAfter: newElo, duration: durationStr, side: state.playerSide, moves: movesCopy });
+    games.unshift({ res: outcome, reason: reasonText, opp: oppName, oppElo, delta: sign, eloAfter: newElo, duration: durationStr, side: state.playerSide, moves: movesCopy });
     state.cfg.games = games.slice(0, 12);
     saveCfg(state.cfg);
   }
   const sign = delta >= 0 ? "+" + delta : String(delta);
   state.endPopupShown = false;
   state.endSummary = {
-    titleEn, outcome: resUa, variant, reason: reasonText, isTrainer,
+    outcome, variant, reason: reasonText, isTrainer,
     myName, oppName, myAvatar: "assets/avatar-main.png", oppAvatar: "assets/pieces/bQ.png",
     oldElo, newElo, oppElo,
     deltaStr: isTrainer ? "Тренувальна партія — рейтинг не змінюється" : (!isRated ? "0 Elo" : `${sign} Elo`),
     durationStr, fullMoves, plies: movesCopy.length, side: state.playerSide, moves: movesCopy
   };
-  state.status = `${resUa}: ${reasonText}`;
-  state.coachText = isTrainer ? `${resUa}. Причина: ${reasonText}. Тренувальна партія — рейтинг не змінюється.` : `${resUa}. Причина: ${reasonText}. Elo: ${oldElo} → ${newElo} (${state.endSummary.deltaStr}).`;
+  state.status = `${outcome}: ${reasonText}`;
+  state.coachText = isTrainer ? `${outcome}. Причина: ${reasonText}. Тренувальна партія — рейтинг не змінюється.` : `${outcome}. Причина: ${reasonText}. Рейтинг: ${oldElo} → ${newElo} (${state.endSummary.deltaStr}).`;
   mountEndPopupDirect();
   return state.endSummary;
 }
@@ -120,17 +119,25 @@ function buildEndPopupEl() {
   modal.className = `pgm-modal pgm-${sum.variant}`;
   modal.setAttribute("role", "dialog");
   modal.setAttribute("aria-modal", "true");
-  modal.innerHTML = `<h3 class="pgm-title">${sum.titleEn}</h3><p class="pgm-reason">${sum.outcome} · ${sum.reason}</p><div class="pgm-players"><div class="pgm-player"><img src="${sum.myAvatar}" alt=""><strong>${sum.myName}</strong><span>${sum.isTrainer ? `${sum.oldElo} Elo` : `${sum.oldElo} → ${sum.newElo} Elo`}</span></div><div class="pgm-vs">VS</div><div class="pgm-player"><img src="${sum.oppAvatar}" alt=""><strong>${sum.oppName}</strong><span>≈ ${sum.oppElo} Elo</span></div></div><div class="pgm-meta"><span>Рейтинг: <strong>${sum.deltaStr}</strong></span><span>Час: <strong>${sum.durationStr}</strong></span><span>Ходів: <strong>${sum.fullMoves}</strong> (${sum.plies})</span></div>`;
+  modal.innerHTML = `<h3 class="pgm-title">${sum.outcome}</h3><p class="pgm-reason">Причина: ${sum.reason}</p><div class="pgm-players"><div class="pgm-player"><img src="${sum.myAvatar}" alt=""><strong>${sum.myName}</strong><span>${sum.isTrainer ? `${sum.oldElo} Elo` : `${sum.oldElo} → ${sum.newElo} Elo`}</span></div><div class="pgm-vs">проти</div><div class="pgm-player"><img src="${sum.oppAvatar}" alt=""><strong>${sum.oppName}</strong><span>≈ ${sum.oppElo} Elo</span></div></div><div class="pgm-meta"><span>Зміна рейтингу: <strong>${sum.deltaStr}</strong></span><span>Тривалість: <strong>${sum.durationStr}</strong></span><span>Ходів: <strong>${sum.fullMoves}</strong> (${sum.plies})</span></div>`;
   const actions = document.createElement("div");
   actions.className = "pgm-actions";
-  const bRematch = mkBtn("Rematch", true, () => {
+  const bRematch = mkBtn("Реванш", true, () => {
     state.endSummary = null;
     state.endPopupShown = false;
     closeEndPopupOnly();
     if (state.online && state.online.active && typeof initCleanOnlineMatch === "function") initCleanOnlineMatch(state.playerSide === "w" ? "b" : "w");
     else resetGame();
   });
-  const bNew = mkBtn("New Game", false, () => {
+  const bNew = mkBtn("Нова гра", false, () => {
+    state.endSummary = null;
+    state.endPopupShown = false;
+    closeEndPopupOnly();
+    if (state.online && state.online.active && typeof closeOnlineRoom === "function") closeOnlineRoom();
+    resetGame();
+  });
+  const bAnalysis = mkBtn("Аналіз", false, () => openSummaryReview(0));
+  const bMenu = mkBtn("Меню", false, () => {
     state.endSummary = null;
     state.endPopupShown = false;
     closeEndPopupOnly();
@@ -139,12 +146,9 @@ function buildEndPopupEl() {
     state.screen = "menu";
     render();
   });
-  const bAnalysis = mkBtn("Analysis", false, () => openSummaryReview(0));
-  const bReview = mkBtn("Review Game", false, () => openSummaryReview(0));
-  const bClose = mkBtn("Close", false, () => closeEndPopupOnly());
   bRematch.className = "mateus-item active";
-  [bNew, bAnalysis, bReview, bClose].forEach((b) => { b.className = "mateus-item"; });
-  [bRematch, bNew, bAnalysis, bReview, bClose].forEach((b) => actions.appendChild(b));
+  [bNew, bAnalysis, bMenu].forEach((b) => { b.className = "mateus-item"; });
+  [bRematch, bNew, bAnalysis, bMenu].forEach((b) => actions.appendChild(b));
   modal.appendChild(actions);
   backdrop.appendChild(modal);
   return backdrop;
