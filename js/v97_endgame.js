@@ -1,9 +1,30 @@
+function fmtDurationSec(totalSec) {
+  const s = Math.max(0, Math.round(totalSec || 0));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+}
+function getMatchDurationSec() {
+  const modeKey = (state.cfg && state.cfg.timeMode) || "10+0";
+  if (modeKey !== "off" && typeof getTimeSec === "function") {
+    const startSec = getTimeSec(modeKey);
+    const inc = typeof getTimeInc === "function" ? getTimeInc(modeKey) : 0;
+    const plies = (state.matchMoves || []).length;
+    const spent = (startSec * 2 + plies * inc) - ((state.clockW || 0) + (state.clockB || 0));
+    if (spent > 0) return spent;
+  }
+  return state.matchStartMs ? (Date.now() - state.matchStartMs) / 1000 : 0;
+}
+function closeEndPopupOnly() {
+  document.querySelectorAll(".pgm-backdrop").forEach((el) => el.remove());
+}
 function mountEndPopupDirect() {
-  document.querySelectorAll(".endgame-popup").forEach((el) => el.remove());
+  if (!state.endSummary || state.endPopupShown) return;
+  state.endPopupShown = true;
+  closeEndPopupOnly();
   const pop = buildEndPopupEl();
   if (pop) document.body.appendChild(pop);
 }
-
 function finishMatchWithReason(score, reasonText) {
   if (state.gameOver && state.endSummary) {
     mountEndPopupDirect();
@@ -14,33 +35,29 @@ function finishMatchWithReason(score, reasonText) {
   state.selected = null;
   state.mistakeChoice = null;
   state.pendingPromo = null;
-
   const isOnline = Boolean(state.online && state.online.active);
   const isTrainer = state.mode === "trainer" && !isOnline;
   const isRated = isOnline || (state.mode !== "solo" && state.mode !== "trainer");
-  const outcome = score === 1 ? "ПЕРЕМОГА" : score === 0 ? "ПОРАЗКА" : "НІЧИЯ";
+  const titleEn = score === 1 ? "VICTORY" : score === 0 ? "DEFEAT" : "DRAW";
+  const resUa = score === 1 ? "ПЕРЕМОГА" : score === 0 ? "ПОРАЗКА" : "НІЧИЯ";
+  const variant = score === 1 ? "victory" : score === 0 ? "defeat" : "draw";
   const oldElo = 500 + (state.cfg.points || 0);
+  const oppElo = isOnline ? 500 : (typeof currentOppElo === "function" ? currentOppElo() : 600);
+  const myName = state.cfg.nickname || "Ви";
+  const oppName = isOnline ? (state.online.oppName || "Онлайн суперник") : (state.mode === "solo" ? "Другий гравець" : `${MODE_UA[state.mode]}: ${LEVEL_UA[state.level]}`);
+  const movesCopy = (state.matchMoves || []).slice();
+  const fullMoves = Math.ceil(movesCopy.length / 2);
+  const durationStr = fmtDurationSec(getMatchDurationSec());
   let delta = 0;
   let newElo = oldElo;
-
   if (isTrainer && !state.ratedDone) {
     state.ratedDone = true;
     const games = Array.isArray(state.cfg.games) ? state.cfg.games : [];
-    games.unshift({
-      res: outcome,
-      reason: reasonText,
-      opp: "Тренажер (" + LEVEL_UA[state.level] + ")",
-      oppElo: currentOppElo(),
-      delta: "0",
-      eloAfter: oldElo,
-      side: state.playerSide,
-      moves: (state.matchMoves || []).slice()
-    });
+    games.unshift({ res: resUa, reason: reasonText, opp: "Тренажер (" + LEVEL_UA[state.level] + ")", oppElo, delta: "0", eloAfter: oldElo, duration: durationStr, side: state.playerSide, moves: movesCopy });
     state.cfg.games = games.slice(0, 12);
     saveCfg(state.cfg);
   } else if (isRated && !state.ratedDone) {
     state.ratedDone = true;
-    const oppElo = isOnline ? 500 : currentOppElo();
     delta = calcEloDelta(oldElo, oppElo, score, 32);
     const nextPts = Math.max(-400, (state.cfg.points || 0) + delta);
     state.cfg.points = nextPts;
@@ -52,41 +69,24 @@ function finishMatchWithReason(score, reasonText) {
     state.cfg.stats = st;
     const sign = delta >= 0 ? "+" + delta : String(delta);
     const games = Array.isArray(state.cfg.games) ? state.cfg.games : [];
-    games.unshift({
-      res: outcome,
-      reason: reasonText,
-      opp: isOnline ? (state.online.oppName || "Онлайн суперник") : LEVEL_UA[state.level],
-      oppElo,
-      delta: sign,
-      eloAfter: newElo,
-      side: state.playerSide,
-      moves: (state.matchMoves || []).slice()
-    });
+    games.unshift({ res: resUa, reason: reasonText, opp: oppName, oppElo, delta: sign, eloAfter: newElo, duration: durationStr, side: state.playerSide, moves: movesCopy });
     state.cfg.games = games.slice(0, 12);
     saveCfg(state.cfg);
   }
-
   const sign = delta >= 0 ? "+" + delta : String(delta);
+  state.endPopupShown = false;
   state.endSummary = {
-    outcome,
-    reason: reasonText,
-    isTrainer,
-    oldElo,
-    deltaStr: isTrainer
-      ? "Тренувальна партія — рейтинг не змінюється"
-      : (!isRated ? "0 (без рейтингу)" : `${sign} Elo`),
-    newElo,
-    side: state.playerSide,
-    moves: (state.matchMoves || []).slice()
+    titleEn, outcome: resUa, variant, reason: reasonText, isTrainer,
+    myName, oppName, myAvatar: "assets/avatar-main.png", oppAvatar: "assets/pieces/bQ.png",
+    oldElo, newElo, oppElo,
+    deltaStr: isTrainer ? "Тренувальна партія — рейтинг не змінюється" : (!isRated ? "0 Elo" : `${sign} Elo`),
+    durationStr, fullMoves, plies: movesCopy.length, side: state.playerSide, moves: movesCopy
   };
-  state.status = `${outcome}: ${reasonText}`;
-  state.coachText = isTrainer
-    ? `${outcome}. Причина: ${reasonText}. Тренувальна партія — рейтинг не змінюється.`
-    : `${outcome}. Причина: ${reasonText}. Elo: ${oldElo} → ${newElo} (${state.endSummary.deltaStr}).`;
+  state.status = `${resUa}: ${reasonText}`;
+  state.coachText = isTrainer ? `${resUa}. Причина: ${reasonText}. Тренувальна партія — рейтинг не змінюється.` : `${resUa}. Причина: ${reasonText}. Elo: ${oldElo} → ${newElo} (${state.endSummary.deltaStr}).`;
   mountEndPopupDirect();
   return state.endSummary;
 }
-
 function checkAutoDrawConditions() {
   if (state.gameOver) return false;
   if (!hasMatingMaterial(state.grid, "w") && !hasMatingMaterial(state.grid, "b")) {
@@ -104,55 +104,48 @@ function checkAutoDrawConditions() {
   }
   return false;
 }
-
+function openSummaryReview(startPly) {
+  const sum = state.endSummary;
+  if (!sum) return;
+  const gm = { res: sum.outcome, opp: sum.oppName, delta: sum.deltaStr, side: sum.side, moves: sum.moves.slice() };
+  closeEndPopupOnly();
+  openGameReview(gm, startPly);
+}
 function buildEndPopupEl() {
   const sum = state.endSummary;
   if (!sum) return null;
-  const bn = document.createElement("div");
-  bn.className = "mate-banner endgame-popup";
-  bn.style.zIndex = "1200";
-  bn.innerHTML =
-    `<h3 class="mate-banner-title">${sum.outcome}</h3>` +
-    `<p class="mate-banner-sub">Причина: ${sum.reason}</p>` +
-    (sum.isTrainer
-      ? `<p class="mate-banner-sub">Тренувальна партія — рейтинг не змінюється</p>`
-      : `<div class="end-elo-grid"><div><span>Було</span><strong>${sum.oldElo} Elo</strong></div><div><span>Зміна</span><strong>${sum.deltaStr}</strong></div><div><span>Стало</span><strong>${sum.newElo} Elo</strong></div></div>`);
-  const btns = document.createElement("div");
-  btns.className = "end-btn-col";
-  const bRev = mkBtn("Аналіз партії", true, () => {
-    const gm = {
-      res: sum.outcome,
-      opp: (state.online && state.online.active) ? (state.online.oppName || "Онлайн") : (state.mode === "solo" ? "Сам із собою" : LEVEL_UA[state.level]),
-      delta: sum.deltaStr,
-      side: sum.side,
-      moves: sum.moves.slice()
-    };
+  const backdrop = document.createElement("div");
+  backdrop.className = "pgm-backdrop";
+  const modal = document.createElement("div");
+  modal.className = `pgm-modal pgm-${sum.variant}`;
+  modal.setAttribute("role", "dialog");
+  modal.setAttribute("aria-modal", "true");
+  modal.innerHTML = `<h3 class="pgm-title">${sum.titleEn}</h3><p class="pgm-reason">${sum.outcome} · ${sum.reason}</p><div class="pgm-players"><div class="pgm-player"><img src="${sum.myAvatar}" alt=""><strong>${sum.myName}</strong><span>${sum.isTrainer ? `${sum.oldElo} Elo` : `${sum.oldElo} → ${sum.newElo} Elo`}</span></div><div class="pgm-vs">VS</div><div class="pgm-player"><img src="${sum.oppAvatar}" alt=""><strong>${sum.oppName}</strong><span>≈ ${sum.oppElo} Elo</span></div></div><div class="pgm-meta"><span>Рейтинг: <strong>${sum.deltaStr}</strong></span><span>Час: <strong>${sum.durationStr}</strong></span><span>Ходів: <strong>${sum.fullMoves}</strong> (${sum.plies})</span></div>`;
+  const actions = document.createElement("div");
+  actions.className = "pgm-actions";
+  const bRematch = mkBtn("Rematch", true, () => {
     state.endSummary = null;
-    document.querySelectorAll(".endgame-popup").forEach((el) => el.remove());
-    openGameReview(gm, gm.moves.length);
+    state.endPopupShown = false;
+    closeEndPopupOnly();
+    if (state.online && state.online.active && typeof initCleanOnlineMatch === "function") initCleanOnlineMatch(state.playerSide === "w" ? "b" : "w");
+    else resetGame();
   });
-  const bReplay = mkBtn("Зіграти ще раз", false, () => {
+  const bNew = mkBtn("New Game", false, () => {
     state.endSummary = null;
-    document.querySelectorAll(".endgame-popup").forEach((el) => el.remove());
-    if (state.online && state.online.active && typeof initCleanOnlineMatch === "function") {
-      initCleanOnlineMatch(state.playerSide);
-    } else {
-      resetGame();
-    }
-  });
-  const bMenu = mkBtn("Головне меню", false, () => {
-    state.endSummary = null;
-    document.querySelectorAll(".endgame-popup").forEach((el) => el.remove());
+    state.endPopupShown = false;
+    closeEndPopupOnly();
+    if (state.online && state.online.active && typeof closeOnlineRoom === "function") closeOnlineRoom();
     state.drawerOpen = false;
     state.screen = "menu";
     render();
   });
-  bRev.className = "mateus-item active";
-  bReplay.className = "mateus-item";
-  bMenu.className = "mateus-item";
-  btns.appendChild(bRev);
-  btns.appendChild(bReplay);
-  btns.appendChild(bMenu);
-  bn.appendChild(btns);
-  return bn;
+  const bAnalysis = mkBtn("Analysis", false, () => openSummaryReview(sum.moves.length));
+  const bReview = mkBtn("Review Game", false, () => openSummaryReview(0));
+  const bClose = mkBtn("Close", false, () => closeEndPopupOnly());
+  bRematch.className = "mateus-item active";
+  [bNew, bAnalysis, bReview, bClose].forEach((b) => { b.className = "mateus-item"; });
+  [bRematch, bNew, bAnalysis, bReview, bClose].forEach((b) => actions.appendChild(b));
+  modal.appendChild(actions);
+  backdrop.appendChild(modal);
+  return backdrop;
 }
