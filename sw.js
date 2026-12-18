@@ -1,4 +1,4 @@
-const CACHE = "mateus-chess-v134";
+const CACHE = "mateus-chess-v135";
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => {
   e.waitUntil(
