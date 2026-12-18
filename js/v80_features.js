@@ -1,4 +1,9 @@
-/* Mateus Chess v112 — контроль часу (без дублювання на екрані налаштувань) і код Elo друзів */
+/* Mateus Chess v113 — гарантований глобальний state + контроль часу без дублю в налаштуваннях */
+var state = (typeof window !== "undefined" && window.state) ? window.state : {};
+if (typeof window !== "undefined") {
+  window.state = state;
+}
+
 (function (global) {
   "use strict";
 
@@ -41,8 +46,10 @@
     }
   ];
 
-  function getState() {
-    if (!global.state) global.state = {};
+  function ensureState() {
+    if (!global.state || typeof global.state !== "object") {
+      global.state = {};
+    }
     return global.state;
   }
 
@@ -60,13 +67,13 @@
     if (!el || !el.textContent) return false;
     if (isSettingsContainer(el)) return false;
     var txt = el.textContent;
-    var hasHeader = txt.indexOf("Контроль:") !== -1;
-    var hasCategories =
+    return (
+      txt.indexOf("Контроль:") !== -1 &&
       txt.indexOf("Пуля (Bullet)") !== -1 &&
       txt.indexOf("Бліц (Blitz)") !== -1 &&
       txt.indexOf("Рапід (Rapid)") !== -1 &&
-      txt.indexOf("Класика (Classical)") !== -1;
-    return hasHeader && hasCategories;
+      txt.indexOf("Класика (Classical)") !== -1
+    );
   }
 
   function removeTimePickerFromSettings(root) {
@@ -108,7 +115,7 @@
   }
 
   function setTimeControl(presetId) {
-    var st = getState();
+    var st = ensureState();
     var found = findPreset(presetId);
     if (!found) return st.timeControl || null;
     st.timeControl = {
@@ -151,6 +158,8 @@
     return target;
   }
 
+  ensureState();
+
   if (global.document && typeof global.MutationObserver === "function") {
     var observer = new global.MutationObserver(function () {
       removeTimePickerFromSettings(global.document);
@@ -165,6 +174,10 @@
 
   removeTimePickerFromSettings(global.document);
 
+  global.TIME_CATEGORIES = TIME_CATEGORIES;
+  global.setTimeControl = setTimeControl;
+  global.encodeFriendElo = encodeFriendElo;
+  global.decodeFriendElo = decodeFriendElo;
   global.v80Features = {
     TIME_CATEGORIES: TIME_CATEGORIES,
     setTimeControl: setTimeControl,
