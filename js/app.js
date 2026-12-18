@@ -552,7 +552,7 @@ function renderMenuOrSettings(root) {
       card.appendChild(empty);
     } else {
       games.forEach((gm) => {
-        const b = mkBtn(`${gm.res} vs ${gm.opp} (${gm.delta} Elo · ${gm.moves.length} півходів) — Аналіз`, false, () => openGameReview(gm, gm.moves.length));
+        const b = mkBtn(`${gm.res} vs ${gm.opp} (${gm.delta} Elo · ${gm.moves.length} півходів) — Аналіз`, false, () => openGameReview(gm, 0));
         b.className = "mateus-item";
         card.appendChild(b);
       });

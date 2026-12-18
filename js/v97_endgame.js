@@ -139,7 +139,7 @@ function buildEndPopupEl() {
     state.screen = "menu";
     render();
   });
-  const bAnalysis = mkBtn("Analysis", false, () => openSummaryReview(sum.moves.length));
+  const bAnalysis = mkBtn("Analysis", false, () => openSummaryReview(0));
   const bReview = mkBtn("Review Game", false, () => openSummaryReview(0));
   const bClose = mkBtn("Close", false, () => closeEndPopupOnly());
   bRematch.className = "mateus-item active";
