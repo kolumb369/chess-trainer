@@ -71,7 +71,7 @@ function pieceSvgHtml(code) {
   const th = (typeof state !== "undefined" && state.theme && state.theme !== "classic")
     ? state.theme + "/"
     : "";
-  return `<img class="pc3d pc-img ${w ? "pc-w" : "pc-b"}" src="assets/pieces/${th}${key}.png?v=86" alt="">`;
+  return `<img class="pc3d pc-img ${w ? "pc-w" : "pc-b"}" src="assets/pieces/${th}${key}.png?v=87" alt="">`;
 }
 function pieceSvgFallback(code) {
   const w = code === code.toUpperCase();
