@@ -1,6 +1,6 @@
 function renderBitmapTitle(text) {
   return `<div class="bmp-word">` + text.toUpperCase().split("").map((ch) =>
-    ch === " " ? `<span class="bmp-gap"></span>` : `<img src="assets/font/${ch}.png?v=91" alt="${ch}">`
+    ch === " " ? `<span class="bmp-gap"></span>` : `<img src="assets/font/${ch}.png?v=92" alt="${ch}">`
   ).join("") + `</div>`;
 }
 function finalizeIfTerminal(sideToMove) {
@@ -28,7 +28,7 @@ function spawnEmotePopup(emId) {
   const stg = document.createElement("div");
   stg.className = "emote-stage";
   const img = document.createElement("img");
-  img.src = "assets/emotes/" + emId + ".png?v=91";
+  img.src = "assets/emotes/" + emId + ".png?v=92";
   img.alt = "";
   stg.appendChild(img);
   stg.addEventListener("animationend", () => stg.remove(), { once: true });
@@ -225,7 +225,7 @@ const OPENINGS = ["free", "london", "grob", "larsen", "french", "slav", "kid", "
 const THEME_UA = { classic: "Мармур", oak: "Дуб", diamond: "Алмаз", emerald: "Смарагд" };
 const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
 const state = {
-  version: "v34", screen: "menu", prevScreen: "menu", menuActive: "Головна", syncOpen: false, syncDraft: "", botEmote: "e1", meEmote: null, popEmote: null, popSeq: 0, emoteOpen: false, cfg: loadCfg(), seenPos: {}, mode: "bot", level: "medium", theme: "classic", botOpening: "free", chosenColor: "w", playerSide: "w", botPly: 0, playerPly: 0, busy: false, castle: cloneCastle(FRESH_CASTLE), ep: null, halfMoves: 0, pendingPromo: null, confirmAct: null,
+  version: "v34", screen: "menu", prevScreen: "menu", menuActive: "Головна", syncOpen: false, syncDraft: "", botEmote: "e1", botEmoteCd: 4, meEmote: null, popEmote: null, popSeq: 0, emoteOpen: false, cfg: loadCfg(), seenPos: {}, mode: "bot", level: "medium", theme: "classic", botOpening: "free", chosenColor: "w", playerSide: "w", botPly: 0, playerPly: 0, busy: false, castle: cloneCastle(FRESH_CASTLE), ep: null, halfMoves: 0, pendingPromo: null, confirmAct: null,
   flipped: false, grid: [], turn: "w", selected: null,
   lastMove: null, gameOver: false, ratedDone: false, matchMoves: [], reviewGame: null, reviewPly: 0, clockW: 600, clockB: 600, lastTickMs: Date.now(), animateMove: false, lastActionKey: "", hintMove: null, threatMoves: [], coachText: "Натисни «Підказка» у будь-який момент партії — отримаєш хід і розбір позиції.", history: [], lessons: [], lessonIdx: 0,
   status: "Mateus Chess: твій хід (білі)"
@@ -325,8 +325,12 @@ function botMove(side) {
   state.seenPos[k] = (state.seenPos[k] || 0) + 1;
   state.lastMove = best;
   state.animateMove = true;
-  state.botEmote = kingInCheck(state.grid, state.playerSide) ? "e4" : (state.grid[best[2]][best[3]] ? "e1" : (Math.random() < 0.35 ? "e2" : "e1"));
-  spawnEmotePopup(state.botEmote);
+  state.botEmoteCd = (typeof state.botEmoteCd === "number" ? state.botEmoteCd : 5) - 1;
+  if (state.botEmoteCd <= 0) {
+    state.botEmote = kingInCheck(state.grid, state.playerSide) ? "e4" : (state.grid[best[2]][best[3]] ? "e1" : (Math.random() < 0.5 ? "e2" : "e1"));
+    state.botEmoteCd = 5 + Math.floor(Math.random() * 2);
+    spawnEmotePopup(state.botEmote);
+  }
   const uci = sqName(best[0], best[1]) + sqName(best[2], best[3]);
   if (book) state.coachText = book.note;
   return uci;
@@ -381,6 +385,7 @@ function resetGame() {
   state.seenPos = {};
   state.botPly = 0;
   state.playerPly = 0;
+  state.botEmoteCd = 4;
   const opDef = BOT_OPENINGS[state.botOpening];
   const isBlackDef = Boolean(opDef && opDef.side === "b");
   state.playerSide = isBlackDef ? "w" : state.chosenColor;
@@ -508,9 +513,9 @@ function renderMenuOrSettings(root) {
   const curAv = AVATARS.find((a) => a.id === state.cfg.avatar) || AVATARS[0];
   card.className = "menu-card" + (state.screen === "menu" ? " menu-bg" : " sub-gold");
   if (state.screen === "menu") {
-    const avHtml = `<img src="assets/avatar-main.png?v=91" alt="">`;
+    const avHtml = `<img src="assets/avatar-main.png?v=92" alt="">`;
     const crown = `<svg class="mateus-crown" viewBox="0 0 36 20"><path fill="#e8c97a" d="M3 16L1 5l9 5 8-8 8 8 9-5-2 11z"/></svg>`;
-    card.innerHTML = `<img class="menu-bg-img" src="assets/menu-bg.png?v=91" alt=""><div class="mateus-brand"><div class="mateus-avatar">${avHtml}</div>${crown}${renderBitmapTitle("MATEUS CHESS")}<p class="menu-sub">THINK. PLAN. WIN.</p><div class="mateus-rule">◆</div></div>`;
+    card.innerHTML = `<img class="menu-bg-img" src="assets/menu-bg.png?v=92" alt=""><div class="mateus-brand"><div class="mateus-avatar">${avHtml}</div>${crown}${renderBitmapTitle("MATEUS CHESS")}<p class="menu-sub">THINK. PLAN. WIN.</p><div class="mateus-rule">◆</div></div>`;
     const list = document.createElement("div");
     list.className = "mateus-list";
     const items = [
@@ -729,7 +734,8 @@ function render() {
   document.body.classList.toggle("in-game", state.screen === "game");
   document.querySelectorAll(".drawer-backdrop, .drawer-panel").forEach((el) => el.remove());
   const root = document.getElementById("app");
-  root.innerHTML = PIECE_DEFS;
+  if (!document.getElementById("gw3d")) document.body.insertAdjacentHTML("afterbegin", PIECE_DEFS);
+  root.textContent = "";
   if (state.screen !== "game") { renderMenuOrSettings(root); return; }
 
   const head = document.createElement("div");
@@ -755,7 +761,7 @@ function render() {
   const eloMap = { easy: "400", medium: "600", hard: "1100" };
   const oppCard = document.createElement("div");
   oppCard.className = "p-card" + (state.turn !== state.playerSide ? " turn-active" : "");
-  oppCard.innerHTML = `<div class="p-badge"><img src="assets/pieces/bQ.png?v=91" alt=""></div><div class="p-meta"><span class="p-name">${MODE_UA[state.mode]}: ${LEVEL_UA[state.level]}</span><span class="p-elo">ELO ≈ ${eloMap[state.level] || "600"}</span></div><img class="emote-pop" src="assets/emotes/${state.botEmote || "e1"}.png?v=91" title="${BOT_QUIPS[state.botEmote] || ""}" alt=""><div class="p-clock" id="clock-opp">⏱ 10:00</div>`;
+  oppCard.innerHTML = `<div class="p-badge"><img src="assets/pieces/bQ.png?v=92" alt=""></div><div class="p-meta"><span class="p-name">${MODE_UA[state.mode]}: ${LEVEL_UA[state.level]}</span><span class="p-elo">ELO ≈ ${eloMap[state.level] || "600"}</span></div><img class="emote-pop" src="assets/emotes/${state.botEmote || "e1"}.png?v=92" title="${BOT_QUIPS[state.botEmote] || ""}" alt=""><div class="p-clock" id="clock-opp">⏱ 10:00</div>`;
   root.appendChild(oppCard);
   const frame = document.createElement("div");
   frame.className = "board-frame frame-" + state.theme;
@@ -784,8 +790,8 @@ function render() {
       if (state.animateMove && state.lastMove && state.lastMove[2] === r && state.lastMove[3] === c) {
         const el = sq.firstElementChild;
         const sign = state.flipped ? -1 : 1;
-        el.style.setProperty("--dx", (state.lastMove[1] - state.lastMove[3]) * 100 * sign + "%");
-        el.style.setProperty("--dy", (state.lastMove[0] - state.lastMove[2]) * 100 * sign + "%");
+        el.style.setProperty("--dx", (state.lastMove[1] - state.lastMove[3]) * 104 * sign + "%");
+        el.style.setProperty("--dy", (state.lastMove[0] - state.lastMove[2]) * 104 * sign + "%");
         el.classList.add("glide");
       }
     }
@@ -807,7 +813,7 @@ function render() {
 
   const meCard = document.createElement("div");
   meCard.className = "p-card" + (state.turn === state.playerSide ? " turn-active" : "");
-  meCard.innerHTML = `<div class="p-badge"><img src="assets/avatar-main.png?v=91" alt=""></div><div class="p-meta"><span class="p-name">${state.cfg.nickname || "Ви"}<span class="mat-pill">${(() => { const d = computeMaterial(state.grid, state.playerSide).diff; return d > 0 ? "+" + d : d; })()}</span></span><span class="p-elo">ELO: ${500 + (state.cfg.points || 0)}</span></div>${state.meEmote ? `<img class="emote-pop" src="assets/emotes/${state.meEmote}.png?v=91" alt="">` : ""}<div class="p-clock" id="clock-me">⏱ 10:00</div>`;
+  meCard.innerHTML = `<div class="p-badge"><img src="assets/avatar-main.png?v=92" alt=""></div><div class="p-meta"><span class="p-name">${state.cfg.nickname || "Ви"}<span class="mat-pill">${(() => { const d = computeMaterial(state.grid, state.playerSide).diff; return d > 0 ? "+" + d : d; })()}</span></span><span class="p-elo">ELO: ${500 + (state.cfg.points || 0)}</span></div>${state.meEmote ? `<img class="emote-pop" src="assets/emotes/${state.meEmote}.png?v=92" alt="">` : ""}<div class="p-clock" id="clock-me">⏱ 10:00</div>`;
   const emBtn = mkBtn("😏", state.emoteOpen, () => { state.emoteOpen = !state.emoteOpen; render(); });
   emBtn.className = "emote-btn";
   meCard.appendChild(emBtn);
@@ -818,7 +824,7 @@ function render() {
     PLAYER_EMOTES.forEach((em) => {
       const b = document.createElement("button");
       b.className = "emote-pick";
-      b.innerHTML = `<img src="assets/emotes/${em.id}.png?v=91" alt=""><span>${em.label}</span>`;
+      b.innerHTML = `<img src="assets/emotes/${em.id}.png?v=92" alt=""><span>${em.label}</span>`;
       b.onclick = () => { state.meEmote = em.id; state.emoteOpen = false; render(); spawnEmotePopup(em.id); };
       tray.appendChild(b);
     });
@@ -978,7 +984,7 @@ function render() {
   syncClockDom();
   state.animateMove = false;
 }
-fetch("data/lessons.json?v=91").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
+fetch("data/lessons.json?v=92").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
 resetGame();
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=91").catch(() => {});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=92").catch(() => {});
