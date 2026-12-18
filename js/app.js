@@ -1,6 +1,26 @@
+function refreshTrainerAdvisor() {
+  if (state.mode !== "trainer" || state.gameOver) {
+    state.advisor = null;
+    state.altMoves = [];
+    return;
+  }
+  const ply = (state.matchMoves || []).length;
+  const pack = computeTrainerOptions(state.grid, state, state.turn, ply, state.seenPos);
+  state.advisor = pack;
+  state.advisorIdx = 0;
+  if (pack.options.length) {
+    state.hintMove = pack.options[0].move;
+    state.altMoves = pack.options.slice(1).map((o) => o.move);
+    state.threatMoves = pack.threats.map((t) => t.m);
+    state.coachText = `${pack.phaseUa}: ${pack.options[0].summary}`;
+  } else {
+    state.hintMove = null;
+    state.altMoves = [];
+  }
+}
 function renderBitmapTitle(text) {
   return `<div class="bmp-word">` + text.toUpperCase().split("").map((ch) =>
-    ch === " " ? `<span class="bmp-gap"></span>` : `<img src="assets/font/${ch}.png?v=93" alt="${ch}">`
+    ch === " " ? `<span class="bmp-gap"></span>` : `<img src="assets/font/${ch}.png?v=94" alt="${ch}">`
   ).join("") + `</div>`;
 }
 function finalizeIfTerminal(sideToMove) {
@@ -28,7 +48,7 @@ function spawnEmotePopup(emId) {
   const stg = document.createElement("div");
   stg.className = "emote-stage";
   const img = document.createElement("img");
-  img.src = "assets/emotes/" + emId + ".png?v=93";
+  img.src = "assets/emotes/" + emId + ".png?v=94";
   img.alt = "";
   stg.appendChild(img);
   stg.addEventListener("animationend", () => stg.remove(), { once: true });
@@ -107,21 +127,22 @@ function openGameReview(gameObj, ply) {
   state.screen = "review";
   render();
 }
-function buildArrowsSvg(good, threats, flipped) {
+function buildArrowsSvg(good, threats, flipped, altMoves) {
   const pt = (r, c) => [(flipped ? 7 - c : c) * 12.5 + 6.25, (flipped ? 7 - r : r) * 12.5 + 6.25];
-  const line = (m, col) => {
+  const line = (m, col, w, op) => {
     if (!m) return "";
     const [x1, y1] = pt(m[0], m[1]);
     const [x2, y2] = pt(m[2], m[3]);
     const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
     const ux = dx / len, uy = dy / len;
     const ex = x2 - ux * 3.1, ey = y2 - uy * 3.1;
-    const lx = ex - ux * 2.6 - uy * 2.1, ly = ey - uy * 2.6 + ux * 2.1;
-    const rx = ex - ux * 2.6 + uy * 2.1, ry = ey - uy * 2.6 - ux * 2.1;
-    return `<line x1="${x1}" y1="${y1}" x2="${ex}" y2="${ey}" stroke="${col}" stroke-width="2.1" stroke-linecap="round" opacity="0.9"/><polygon points="${x2},${y2} ${lx},${ly} ${rx},${ry}" fill="${col}" opacity="0.95"/>`;
+    const lx = ex - ux * 2.5 - uy * 2.0, ly = ey - uy * 2.5 + ux * 2.0;
+    const rx = ex - ux * 2.5 + uy * 2.0, ry = ey - uy * 2.5 - ux * 2.0;
+    return `<line x1="${x1}" y1="${y1}" x2="${ex}" y2="${ey}" stroke="${col}" stroke-width="${w}" stroke-linecap="round" opacity="${op}"/><polygon points="${x2},${y2} ${lx},${ly} ${rx},${ry}" fill="${col}" opacity="${op}"/>`;
   };
-  const red = (Array.isArray(threats) ? threats : (threats ? [threats] : [])).map((m) => line(m, "#ef4444")).join("");
-  return `<svg class="arrow-layer" viewBox="0 0 100 100">${red}${line(good, "#22c55e")}</svg>`;
+  const alts = (Array.isArray(altMoves) ? altMoves : []).map((m) => line(m, "#38bdf8", "1.45", "0.68")).join("");
+  const red = (Array.isArray(threats) ? threats : (threats ? [threats] : [])).map((m) => line(m, "#ef4444", "1.95", "0.86")).join("");
+  return `<svg class="arrow-layer" viewBox="0 0 100 100">${alts}${red}${line(good, "#22c55e", "2.25", "0.95")}</svg>`;
 }
 function fmtClock(sec) {
   const s = Math.max(0, Math.floor(sec));
@@ -227,7 +248,7 @@ const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
 const state = {
   version: "v34", screen: "menu", prevScreen: "menu", menuActive: "Головна", syncOpen: false, syncDraft: "", botEmote: "e1", botEmoteCd: 4, meEmote: null, popEmote: null, popSeq: 0, emoteOpen: false, cfg: loadCfg(), seenPos: {}, mode: "bot", level: "medium", theme: "classic", botOpening: "free", chosenColor: "w", playerSide: "w", botPly: 0, playerPly: 0, busy: false, castle: cloneCastle(FRESH_CASTLE), ep: null, halfMoves: 0, pendingPromo: null, confirmAct: null, mistakeChoice: null,
   flipped: false, grid: [], turn: "w", selected: null,
-  lastMove: null, gameOver: false, ratedDone: false, matchMoves: [], reviewGame: null, reviewPly: 0, clockW: 600, clockB: 600, lastTickMs: Date.now(), animateMove: false, lastActionKey: "", hintMove: null, threatMoves: [], coachText: "Натисни «Підказка» у будь-який момент партії — отримаєш хід і розбір позиції.", history: [], lessons: [], lessonIdx: 0,
+  lastMove: null, gameOver: false, ratedDone: false, matchMoves: [], reviewGame: null, reviewPly: 0, clockW: 600, clockB: 600, lastTickMs: Date.now(), animateMove: false, lastActionKey: "", hintMove: null, threatMoves: [], altMoves: [], advisor: null, advisorIdx: 0, coachText: "Натисни «Підказка» у будь-який момент партії — отримаєш хід і розбір позиції.", history: [], lessons: [], lessonIdx: 0,
   status: "Mateus Chess: твій хід (білі)"
 };
 const inside = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
@@ -382,6 +403,9 @@ function resetGame() {
   state.lastActionKey = "";
   state.hintMove = null;
   state.threatMoves = [];
+  state.altMoves = [];
+  state.advisor = null;
+  state.advisorIdx = 0;
   state.history = [];
   state.seenPos = {};
   state.botPly = 0;
@@ -400,9 +424,7 @@ function resetGame() {
     state.turn = "b";
     state.status = (state.mode === "trainer" ? "Тренажер" : "Бот") + " (білі, " + BOT_OPENINGS[state.botOpening].name + "): " + first + " | твій хід (чорні)";
     if (state.mode === "trainer") {
-      const gb = buildTrainerGuide(state.grid, "b", state.botOpening, 0, state.seenPos);
-      state.hintMove = gb.move;
-      state.coachText = gb.text;
+      refreshTrainerAdvisor();
     }
   } else if (isBlackDef) {
     const wf = opDef.whiteFirst;
@@ -416,9 +438,7 @@ function resetGame() {
   } else {
     state.status = state.mode === "trainer" ? "Тренажер (" + BOT_OPENINGS[state.botOpening].name + "): твій хід (білі)" : "Mateus Chess: твій хід (білі)";
     if (state.mode === "trainer") {
-      const g0 = buildTrainerGuide(state.grid, "w", state.botOpening, 0, state.seenPos);
-      state.hintMove = g0.move;
-      state.coachText = g0.text;
+      refreshTrainerAdvisor();
     } else {
       state.coachText = "Початок партії: контролюй центр, виводь коней і слонів та бережи короля.";
     }
@@ -452,6 +472,9 @@ function onTap(r, c) {
   state.animateMove = true;
   state.hintMove = null;
   state.threatMoves = [];
+  state.altMoves = [];
+  state.advisor = null;
+  state.advisorIdx = 0;
   state.coachText = analyzeMoveDetailed(state.history[state.history.length - 1].grid, state.grid, w ? "w" : "b", [sr, sc, r, c], state.seenPos);
   if (state.mode === "solo") {
     state.turn = w ? "b" : "w";
@@ -469,7 +492,8 @@ function onTap(r, c) {
       state.hintMove = nextGuide.move;
       const evalPlayed = evaluatePos(state.grid, state.playerSide);
       const isWeak = recUci && mv !== recUci && evalPlayed < -120;
-      state.coachText = (isWeak ? "Невдалий хід " + mv + ": втрачає позицію чи матеріал. Краще було " + recUci + ". " : "Хід " + mv + " прийнято. ") + nextGuide.text;
+      refreshTrainerAdvisor();
+      state.coachText = (isWeak ? "Альтернатива " + mv + " (було " + recUci + ") — позицію перераховано. " : "Хід " + mv + " прийнято — позицію перераховано. ") + state.coachText;
       state.status = "Тренажер | Ти: " + mv + (rep ? " | Суперник: " + rep : " | Кінець партії");
     } else {
       const repInfo = inspectPosition(state.grid, state.playerSide);
@@ -514,9 +538,9 @@ function renderMenuOrSettings(root) {
   const curAv = AVATARS.find((a) => a.id === state.cfg.avatar) || AVATARS[0];
   card.className = "menu-card" + (state.screen === "menu" ? " menu-bg" : " sub-gold");
   if (state.screen === "menu") {
-    const avHtml = `<img src="assets/avatar-main.png?v=93" alt="">`;
+    const avHtml = `<img src="assets/avatar-main.png?v=94" alt="">`;
     const crown = `<svg class="mateus-crown" viewBox="0 0 36 20"><path fill="#e8c97a" d="M3 16L1 5l9 5 8-8 8 8 9-5-2 11z"/></svg>`;
-    card.innerHTML = `<img class="menu-bg-img" src="assets/menu-bg.png?v=93" alt=""><div class="mateus-brand"><div class="mateus-avatar">${avHtml}</div>${crown}${renderBitmapTitle("MATEUS CHESS")}<p class="menu-sub">THINK. PLAN. WIN.</p><div class="mateus-rule">◆</div></div>`;
+    card.innerHTML = `<img class="menu-bg-img" src="assets/menu-bg.png?v=94" alt=""><div class="mateus-brand"><div class="mateus-avatar">${avHtml}</div>${crown}${renderBitmapTitle("MATEUS CHESS")}<p class="menu-sub">THINK. PLAN. WIN.</p><div class="mateus-rule">◆</div></div>`;
     const list = document.createElement("div");
     list.className = "mateus-list";
     const items = [
@@ -762,7 +786,7 @@ function render() {
   const eloMap = { easy: "400", medium: "600", hard: "1100" };
   const oppCard = document.createElement("div");
   oppCard.className = "p-card" + (state.turn !== state.playerSide ? " turn-active" : "");
-  oppCard.innerHTML = `<div class="p-badge"><img src="assets/pieces/bQ.png?v=93" alt=""></div><div class="p-meta"><span class="p-name">${MODE_UA[state.mode]}: ${LEVEL_UA[state.level]}</span><span class="p-elo">ELO ≈ ${eloMap[state.level] || "600"}</span></div><img class="emote-pop" src="assets/emotes/${state.botEmote || "e1"}.png?v=93" title="${BOT_QUIPS[state.botEmote] || ""}" alt=""><div class="p-clock" id="clock-opp">⏱ 10:00</div>`;
+  oppCard.innerHTML = `<div class="p-badge"><img src="assets/pieces/bQ.png?v=94" alt=""></div><div class="p-meta"><span class="p-name">${MODE_UA[state.mode]}: ${LEVEL_UA[state.level]}</span><span class="p-elo">ELO ≈ ${eloMap[state.level] || "600"}</span></div><img class="emote-pop" src="assets/emotes/${state.botEmote || "e1"}.png?v=94" title="${BOT_QUIPS[state.botEmote] || ""}" alt=""><div class="p-clock" id="clock-opp">⏱ 10:00</div>`;
   root.appendChild(oppCard);
   root.appendChild(buildEvalBarEl(state.grid));
   const frame = document.createElement("div");
@@ -803,7 +827,7 @@ function render() {
   frame.appendChild(board);
   if (state.hintMove || (state.threatMoves && state.threatMoves.length)) {
     const wrap = document.createElement("div");
-    wrap.innerHTML = buildArrowsSvg(state.hintMove, state.threatMoves, state.flipped);
+    wrap.innerHTML = buildArrowsSvg(state.hintMove, state.threatMoves, state.flipped, state.altMoves);
     board.appendChild(wrap.firstElementChild);
   }
 
@@ -815,7 +839,7 @@ function render() {
 
   const meCard = document.createElement("div");
   meCard.className = "p-card" + (state.turn === state.playerSide ? " turn-active" : "");
-  meCard.innerHTML = `<div class="p-badge"><img src="assets/avatar-main.png?v=93" alt=""></div><div class="p-meta"><span class="p-name">${state.cfg.nickname || "Ви"}<span class="mat-pill">${(() => { const d = computeMaterial(state.grid, state.playerSide).diff; return d > 0 ? "+" + d : d; })()}</span></span><span class="p-elo">ELO: ${500 + (state.cfg.points || 0)}</span></div>${state.meEmote ? `<img class="emote-pop" src="assets/emotes/${state.meEmote}.png?v=93" alt="">` : ""}<div class="p-clock" id="clock-me">⏱ 10:00</div>`;
+  meCard.innerHTML = `<div class="p-badge"><img src="assets/avatar-main.png?v=94" alt=""></div><div class="p-meta"><span class="p-name">${state.cfg.nickname || "Ви"}<span class="mat-pill">${(() => { const d = computeMaterial(state.grid, state.playerSide).diff; return d > 0 ? "+" + d : d; })()}</span></span><span class="p-elo">ELO: ${500 + (state.cfg.points || 0)}</span></div>${state.meEmote ? `<img class="emote-pop" src="assets/emotes/${state.meEmote}.png?v=94" alt="">` : ""}<div class="p-clock" id="clock-me">⏱ 10:00</div>`;
   const emBtn = mkBtn("😏", state.emoteOpen, () => { state.emoteOpen = !state.emoteOpen; render(); });
   emBtn.className = "emote-btn";
   meCard.appendChild(emBtn);
@@ -826,7 +850,7 @@ function render() {
     PLAYER_EMOTES.forEach((em) => {
       const b = document.createElement("button");
       b.className = "emote-pick";
-      b.innerHTML = `<img src="assets/emotes/${em.id}.png?v=93" alt=""><span>${em.label}</span>`;
+      b.innerHTML = `<img src="assets/emotes/${em.id}.png?v=94" alt=""><span>${em.label}</span>`;
       b.onclick = () => { state.meEmote = em.id; state.emoteOpen = false; render(); spawnEmotePopup(em.id); };
       tray.appendChild(b);
     });
@@ -842,13 +866,19 @@ function render() {
     ['<path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/>', "Повернути", () => {
       const s = state.history.pop();
       if (s) { state.grid = s.grid; state.turn = s.turn; state.lastMove = s.lastMove; state.castle = s.castle || cloneCastle(FRESH_CASTLE); state.ep = s.ep || null; state.playerPly = s.playerPly || 0; state.botPly = s.botPly || 0; state.gameOver = false; state.busy = false; state.selected = null; state.hintMove = null;
-  state.threatMoves = []; render(); }
+  state.threatMoves = [];
+  state.altMoves = [];
+  state.advisor = null;
+  state.advisorIdx = 0; render(); }
     }],
     ['<circle cx="12" cy="10" r="5"/><path d="M9 18h6M10 21h4"/>', "Підказка", () => {
-      const res = computeCoachArrows(state.grid, state.turn, state.seenPos);
-      state.hintMove = res.good;
-      state.threatMoves = res.threats || [];
-      state.coachText = res.why || "У цій позиції доступних ходів немає.";
+      const pack = computeTrainerOptions(state.grid, state, state.turn, (state.matchMoves || []).length, state.seenPos);
+      state.advisor = pack;
+      state.advisorIdx = 0;
+      state.hintMove = pack.options[0] ? pack.options[0].move : null;
+      state.altMoves = pack.options.slice(1).map((o) => o.move);
+      state.threatMoves = pack.threats.map((t) => t.m);
+      state.coachText = pack.options[0] ? `${pack.phaseUa}: ${pack.options[0].summary}` : "У цій позиції доступних ходів немає.";
       render();
     }],
     ['<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.2-4.2"/>', "Аналіз", () => {
@@ -926,6 +956,31 @@ function render() {
   }
   root.appendChild(acts);
 
+  if (state.advisor && state.advisor.options && state.advisor.options.length) {
+    const ab = document.createElement("div");
+    ab.className = "advisor-box";
+    const hd = document.createElement("div");
+    hd.className = "advisor-head";
+    hd.textContent = `${state.advisor.phaseUa}: найкращий хід і альтернативи`;
+    ab.appendChild(hd);
+    const rw = document.createElement("div");
+    rw.className = "advisor-row";
+    state.advisor.options.forEach((opt, idx) => {
+      const b = document.createElement("button");
+      b.className = "adv-chip" + (idx === 0 ? " best" : "") + (state.advisorIdx === idx ? " selected" : "");
+      b.textContent = `${idx === 0 ? "★ " : ""}${opt.uci} (${opt.evalTxt})`;
+      b.onclick = () => {
+        state.advisorIdx = idx;
+        state.hintMove = opt.move;
+        state.altMoves = state.advisor.options.filter((_, j) => j !== idx).map((o) => o.move);
+        state.coachText = `${state.advisor.phaseUa}: ${opt.summary}`;
+        render();
+      };
+      rw.appendChild(b);
+    });
+    ab.appendChild(rw);
+    root.appendChild(ab);
+  }
   const coach = document.createElement("div");
   coach.className = "coach-box";
   coach.textContent = state.coachText;
@@ -1031,7 +1086,7 @@ function render() {
   syncClockDom();
   state.animateMove = false;
 }
-fetch("data/lessons.json?v=93").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
+fetch("data/lessons.json?v=94").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
 resetGame();
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=93").catch(() => {});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=94").catch(() => {});
