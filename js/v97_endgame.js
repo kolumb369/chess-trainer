@@ -11,7 +11,22 @@ function finishMatchWithReason(score, reasonText) {
   let delta = 0;
   let newElo = oldElo;
 
-  if (state.mode !== "solo" && !state.ratedDone) {
+  if (state.mode === "trainer" && !state.ratedDone) {
+    state.ratedDone = true;
+    const games = Array.isArray(state.cfg.games) ? state.cfg.games : [];
+    games.unshift({
+      res: outcome,
+      reason: reasonText,
+      opp: "Тренажер (" + LEVEL_UA[state.level] + ")",
+      oppElo: currentOppElo(),
+      delta: "0",
+      eloAfter: oldElo,
+      side: state.playerSide,
+      moves: (state.matchMoves || []).slice()
+    });
+    state.cfg.games = games.slice(0, 12);
+    saveCfg(state.cfg);
+  } else if (state.mode !== "solo" && !state.ratedDone) {
     state.ratedDone = true;
     const oppElo = currentOppElo();
     delta = calcEloDelta(oldElo, oppElo, score, 32);
@@ -40,17 +55,19 @@ function finishMatchWithReason(score, reasonText) {
   }
 
   const sign = delta >= 0 ? "+" + delta : String(delta);
+  const isTrainer = state.mode === "trainer";
   state.endSummary = {
     outcome,
     reason: reasonText,
+    isTrainer,
     oldElo,
-    deltaStr: state.mode === "solo" ? "0 (без рейтингу)" : `${sign} Elo`,
+    deltaStr: isTrainer ? "Тренувальна партія — рейтинг не змінюється" : (state.mode === "solo" ? "0 (без рейтингу)" : `${sign} Elo`),
     newElo,
     side: state.playerSide,
     moves: (state.matchMoves || []).slice()
   };
   state.status = `${outcome}: ${reasonText}`;
-  state.coachText = `${outcome}. Причина: ${reasonText}. Elo: ${oldElo} → ${newElo} (${state.endSummary.deltaStr}).`;
+  state.coachText = isTrainer ? `${outcome}. Причина: ${reasonText}. Тренувальна партія — рейтинг не змінюється.` : `${outcome}. Причина: ${reasonText}. Elo: ${oldElo} → ${newElo} (${state.endSummary.deltaStr}).`;
   return state.endSummary;
 }
 
@@ -80,11 +97,7 @@ function buildEndPopupEl() {
   bn.innerHTML =
     `<h3 class="mate-banner-title">${sum.outcome}</h3>` +
     `<p class="mate-banner-sub">Причина: ${sum.reason}</p>` +
-    `<div class="end-elo-grid">` +
-    `<div><span>Було</span><strong>${sum.oldElo} Elo</strong></div>` +
-    `<div><span>Зміна</span><strong>${sum.deltaStr}</strong></div>` +
-    `<div><span>Стало</span><strong>${sum.newElo} Elo</strong></div>` +
-    `</div>`;
+    (sum.isTrainer ? `<p class="mate-banner-sub">Тренувальна партія — рейтинг не змінюється</p>` : `<div class="end-elo-grid"><div><span>Було</span><strong>${sum.oldElo} Elo</strong></div><div><span>Зміна</span><strong>${sum.deltaStr}</strong></div><div><span>Стало</span><strong>${sum.newElo} Elo</strong></div></div>`);
   const btns = document.createElement("div");
   btns.className = "end-btn-col";
   const bRev = mkBtn("Аналіз партії", true, () => {
