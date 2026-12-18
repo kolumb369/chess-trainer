@@ -336,3 +336,10 @@ body.in-game .board-frame .board{background:url("../assets/board-matte.png?v=155
 body.in-game .board-frame .sq.light,body.in-game .board-frame .sq.dark{background:transparent!important}
 
 body.in-game .board-frame .board,body.in-game .board-frame .board[class*="theme-"],.review-frame .board{background-image:url("../assets/board-matte.png?v=156")!important;background-size:cover!important;background-position:center!important}
+
+/* v157-matte-final */
+html body .menu-card.menu-bg{background:url("../assets/menu-matte.png?v=157") center/cover no-repeat #121316!important}
+html body .menu-card.menu-bg::before,html body .menu-card.menu-bg::after{display:none!important;content:none!important}
+html body .board-frame .board,html body .board-frame .board[class*="theme-"],html body .review-frame .board{background:url("../assets/board-matte.png?v=157") center/cover no-repeat!important}
+html body .board-frame .board::before,html body .board-frame .board::after{display:none!important;content:none!important}
+html body .board-frame .sq.light,html body .board-frame .sq.dark,html body .review-frame .sq.light,html body .review-frame .sq.dark{background:transparent!important;background-image:none!important}

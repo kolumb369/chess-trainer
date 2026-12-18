@@ -1,4 +1,4 @@
-try{const c=JSON.parse(localStorage.getItem("mateus_chess_cfg")||"{}");if(!c.matteMigrated){c.pieceSet="matte";c.matteMigrated=true;localStorage.setItem("mateus_chess_cfg",JSON.stringify(c));}}catch(_){}
+try{const k='chess_trainer_cfg_v1';const c=JSON.parse(localStorage.getItem(k)||"{}");if(!c.matteV157){c.pieceSet="matte";c.matteV157=true;localStorage.setItem(k,JSON.stringify(c));}}catch(_){}
 const PIECE_SETS_6 = [
   { key: "matte", label: "2D Matte" },
   { key: "wood", label: "2D Classic Wood" },
