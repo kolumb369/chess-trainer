@@ -580,3 +580,5 @@ body.in-game .board-frame .pc2d-prem,
   background: #8e1414 !important;
   color: #fff8e1 !important;
 }
+
+.menu-card.menu-bg{background:url("../assets/menu-matte.png?v=155") center/cover no-repeat #121316!important}

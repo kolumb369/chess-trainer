@@ -1,4 +1,5 @@
 const PIECE_SETS_6 = [
+  { key: "matte", label: "2D Matte" },
   { key: "wood", label: "2D Classic Wood" },
   { key: "royal", label: "2D Royal Blue" },
   { key: "emerald", label: "2D Emerald" },
@@ -13,8 +14,8 @@ function renderAnyPieceSet(code, setKey) {
   const isW = code === code.toUpperCase();
   const kind = code.toLowerCase();
   const fileKey = (isW ? "w" : "b") + kind.toUpperCase();
-  const key = setKey || "wood";
-  if (key === "wood" || key === "royal" || key === "emerald") {
+  const key = setKey || "matte";
+  if (key === "matte" || key === "wood" || key === "royal" || key === "emerald") {
     return `<img class="pc2d-prem" src="assets/pieces/2d-${key}/${fileKey}.png?v=106" alt="${fileKey}">`;
   }
   if (key === "png-oak") {
@@ -29,6 +30,6 @@ function renderPremium2DPiece(code, setKey) {
   return renderAnyPieceSet(code, setKey);
 }
 function pieceSvgHtml(code) {
-  const ps = (typeof state !== "undefined" && state.cfg && state.cfg.pieceSet) || "wood";
+  const ps = (typeof state !== "undefined" && state.cfg && state.cfg.pieceSet) || "matte";
   return renderAnyPieceSet(code, ps);
 }

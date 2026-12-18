@@ -331,3 +331,6 @@ body.in-game .board-frame .pc3d.glide {
 .pgm-actions button:first-child{grid-column:1 / -1}
 .pgm-actions .mateus-item{width:100%;height:36px!important;padding:0 10px!important;font-size:13px!important}
 @media(min-width:720px){.pgm-modal{width:440px;padding:22px}.pgm-actions{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+body.in-game .board-frame .board{background:url("../assets/board-matte.png?v=155") center/cover no-repeat!important}
+body.in-game .board-frame .sq.light,body.in-game .board-frame .sq.dark{background:transparent!important}
