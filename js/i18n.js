@@ -165,11 +165,12 @@ function mountMenuLangSwitch() {
   if (typeof state === "undefined" || state.screen !== "menu") return;
   const cur = getAppLang();
   const bar = document.createElement("div");
-  bar.className = "menu-lang-bar";
+  bar.className = "menu-lang-bar lang-bar-top";
   bar.style.cssText = "position:fixed;top:10px;right:12px;z-index:900;display:grid;grid-template-columns:46px 46px;gap:4px;margin:0;padding:0;";
   [["uk", "UA"], ["en", "EN"]].forEach(([code, label]) => {
     const b = document.createElement("button");
     b.type = "button";
+    b.className = "lang-btn-top" + (cur === code ? " is-on" : "");
     const act = cur === code;
     b.style.cssText = "width:46px;height:28px;min-height:28px;margin:0;padding:0;border-radius:6px;font-size:12px;font-weight:700;display:grid;place-items:center;" + (act ? "background:#8e1414;border:1.5px solid #f6dc92;color:#fff8e1;" : "background:rgba(20,14,9,0.88);border:1px solid rgba(212,175,55,0.55);color:#e8cfa0;");
     b.textContent = label;
@@ -194,3 +195,7 @@ if (typeof MutationObserver !== "undefined" && !window.__mateusI18nObs && docume
   });
   window.__mateusI18nObs.observe(document.body, { childList: true, subtree: true, characterData: true });
 }
+
+mountMenuLangSwitch();
+applyDomTranslations();
+document.addEventListener("DOMContentLoaded", () => { mountMenuLangSwitch(); applyDomTranslations(); });

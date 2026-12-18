@@ -549,3 +549,34 @@ body.in-game .board-frame .pc2d-prem,
   object-position: center 78% !important;
   display: block !important;
 }
+
+/* v130-lang-btn */
+.lang-bar-top {
+  position: fixed !important;
+  top: 10px !important;
+  right: 12px !important;
+  z-index: 1400 !important;
+  display: grid !important;
+  grid-template-columns: 48px 48px !important;
+  gap: 6px !important;
+}
+.lang-bar-top > button.lang-btn-top {
+  width: 48px !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 6px !important;
+  display: grid !important;
+  place-items: center !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  border: 1px solid rgba(212, 175, 55, 0.6) !important;
+  background: rgba(20, 14, 9, 0.92) !important;
+  color: #e8cfa0 !important;
+}
+.lang-bar-top > button.lang-btn-top.is-on {
+  border: 1.5px solid #f6dc92 !important;
+  background: #8e1414 !important;
+  color: #fff8e1 !important;
+}
