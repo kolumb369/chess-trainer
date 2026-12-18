@@ -501,7 +501,7 @@ body .menu-card.menu-bg .mateus-brand > .mateus-avatar {
 
 /* v81-match-ui */
 body.in-game {
-  background: #0d0a06 url("../assets/game-bg.png?v=84") center/cover no-repeat fixed !important;
+  background: #0d0a06 url("../assets/game-bg.png?v=85") center/cover no-repeat fixed !important;
   padding: 8px 10px !important;
 }
 .m-head {
@@ -581,7 +581,7 @@ body.in-game {
 .board-frame .board {
   border: 1px solid rgba(212, 175, 55, .65);
   border-radius: 4px;
-  background: #1b140d url("../assets/board-marble.png?v=84") center/100% 100% no-repeat;
+  background: #1b140d url("../assets/board-marble.png?v=85") center/100% 100% no-repeat;
   box-shadow: none;
 }
 .board-frame .board.theme-classic .light,
@@ -888,7 +888,7 @@ body.in-game .board-frame .sel::before {
   padding: 20px 18px 28px;
   align-content: start;
   justify-items: center;
-  background: #0d0a06 url("../assets/game-bg.png?v=84") center/cover no-repeat fixed;
+  background: #0d0a06 url("../assets/game-bg.png?v=85") center/cover no-repeat fixed;
   box-shadow: none;
 }
 .sub-gold::before {
@@ -969,7 +969,7 @@ body.in-game .board-frame .sel::before {
 }
 .review-frame .board {
   width: 100% !important;
-  background: #1b140d url("../assets/board-marble.png?v=84") center/117% 117% no-repeat !important;
+  background: #1b140d url("../assets/board-marble.png?v=85") center/117% 117% no-repeat !important;
 }
 .review-frame .board .light { background: rgba(246, 232, 204, 0.42) !important; }
 .review-frame .board .dark { background: rgba(74, 60, 44, 0.44) !important; }
@@ -1151,13 +1151,13 @@ body.in-game .board-frame.frame-emerald {
   background: linear-gradient(180deg, rgba(16, 36, 28, .95), rgba(8, 19, 15, .97)) !important;
 }
 body.in-game .board-frame .board.theme-oak {
-  background: #6d4726 url("../assets/board-oak.png?v=84") center/100% 100% no-repeat !important;
+  background: #6d4726 url("../assets/board-oak.png?v=85") center/100% 100% no-repeat !important;
 }
 body.in-game .board-frame .board.theme-diamond {
-  background: #334155 url("../assets/board-diamond.png?v=84") center/100% 100% no-repeat !important;
+  background: #334155 url("../assets/board-diamond.png?v=85") center/100% 100% no-repeat !important;
 }
 body.in-game .board-frame .board.theme-emerald {
-  background: #1d4033 url("../assets/board-emerald.png?v=84") center/100% 100% no-repeat !important;
+  background: #1d4033 url("../assets/board-emerald.png?v=85") center/100% 100% no-repeat !important;
 }
 body.in-game .board-frame .board.theme-oak .light,
 body.in-game .board-frame .board.theme-oak .dark,
@@ -1167,3 +1167,41 @@ body.in-game .board-frame .board.theme-emerald .light,
 body.in-game .board-frame .board.theme-emerald .dark {
   background: transparent !important;
 }
+
+/* v85-emotes */
+.emote-pop {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  margin-left: 4px;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .75));
+  animation: screenIn .18s ease;
+}
+.emote-btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 14px;
+  display: grid;
+  place-items: center;
+  margin-left: 4px;
+}
+.emote-tray {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  padding: 6px;
+  border-radius: 10px;
+  background: rgba(18, 13, 8, 0.94);
+  border: 1px solid rgba(212, 175, 55, 0.6);
+}
+.emote-pick {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 8px;
+  font-size: 9px;
+}
+.emote-pick img { width: 34px; height: 34px; object-fit: contain; }
