@@ -58,37 +58,33 @@ function getXmasState() {
   return { snow: state.cfg.xmasSnow, music: state.cfg.xmasMusic };
 }
 
+function getXmasAudio() {
+  if (!window.__xmasAudio) {
+    const a = new Audio("assets/xmas/music.mp3?v=145");
+    a.loop = true;
+    a.volume = 0.35;
+    window.__xmasAudio = a;
+  }
+  return window.__xmasAudio;
+}
+
 function playXmasBar() {
   const xs = getXmasState();
-  if (!xs.music || state.cfg.sound === false) return;
-  const AC = window.AudioContext || window.webkitAudioContext;
-  if (!AC) return;
-  if (!window.__xmasCtx) window.__xmasCtx = new AC();
-  const ctx = window.__xmasCtx;
-  if (ctx.state === "suspended") ctx.resume().catch(() => {});
-  let t = ctx.currentTime + 0.04;
-  for (let i = 0; i < XMAS_NOTES.length; i++) {
-    const [freq, dur] = XMAS_NOTES[i];
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "triangle";
-    osc.frequency.setValueAtTime(freq, t);
-    gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.linearRampToValueAtTime(0.03, t + 0.025);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(t);
-    osc.stop(t + dur + 0.02);
-    t += dur + 0.04;
+  const a = getXmasAudio();
+  if (!xs.music || state.cfg.sound === false) {
+    a.pause();
+    return;
   }
-  window.__xmasNextAt = Date.now() + Math.round((t - ctx.currentTime) * 1000) + 400;
+  a.play().catch(() => {});
 }
 
 function tickXmasMusic() {
   const xs = getXmasState();
-  if (!xs.music || state.cfg.sound === false) return;
-  if (!window.__xmasNextAt || Date.now() >= window.__xmasNextAt) playXmasBar();
+  const a = window.__xmasAudio;
+  if (!a) return;
+  if (!xs.music || state.cfg.sound === false) {
+    if (!a.paused) a.pause();
+  }
 }
 
 function syncXmasSnowLayer() {
@@ -153,7 +149,7 @@ function mountXmasDecor() {
     state.cfg.xmasMusic = !xs.music;
     window.__xmasNextAt = 0;
     saveCfg(state.cfg);
-    if (state.cfg.xmasMusic) playXmasBar();
+    playXmasBar();
     mountXmasDecor();
   };
   ctrl.appendChild(bSnow);
