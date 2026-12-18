@@ -58,6 +58,15 @@ function getTimeSec(key) {
 function getTimeInc(key) {
   return getTimePreset(key).inc;
 }
+function applySelectedTimeControl() {
+  const preset = getTimePreset(state.cfg && state.cfg.timeMode);
+  state.cfg.timeMode = preset.key;
+  state.clockW = preset.sec;
+  state.clockB = preset.sec;
+  state.clockStarted = false;
+  state.lastTickMs = Date.now();
+  return preset;
+}
 function addIncrementForSide(side) {
   const inc = getTimeInc(state.cfg && state.cfg.timeMode);
   if (!inc || (state.cfg && state.cfg.timeMode === "off")) return;
@@ -96,6 +105,7 @@ function buildTimePickerWidget(onSelect) {
     cat.presets.forEach((pr) => {
       const b = mkBtn(pr.label, cur.key === pr.key, () => {
         state.cfg.timeMode = pr.key;
+        applySelectedTimeControl();
         saveCfg(state.cfg);
         onSelect();
       });
