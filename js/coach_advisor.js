@@ -95,6 +95,7 @@ function describeCandidateMove(prevG, meta, side, mv, scoreCp, phase, threatsBef
   return {
     move: mv,
     uci,
+    shortSan: typeof formatUaShortMove === "function" ? formatUaShortMove(prevG, mv) : uci,
     pieceName: pName,
     evalCp: scoreCp,
     evalTxt,
