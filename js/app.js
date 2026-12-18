@@ -827,14 +827,7 @@ function render() {
   const aDefs = [
     ['<path d="M5 4v16M5 5h11l-2 4 2 4H5"/>', "Здатися", handleResignClick],
     ['<path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/>', "Нічия", handleDrawClick],
-    ['<path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/>', "Повернути", () => {
-      const s = state.history.pop();
-      if (s) { state.grid = s.grid; state.turn = s.turn; state.lastMove = s.lastMove; state.castle = s.castle || cloneCastle(FRESH_CASTLE); state.ep = s.ep || null; state.playerPly = s.playerPly || 0; state.botPly = s.botPly || 0; state.gameOver = false; state.busy = false; state.selected = null; state.hintMove = null;
-  state.threatMoves = [];
-  state.altMoves = [];
-  state.advisor = null;
-  state.advisorIdx = 0; render(); }
-    }],
+    ['<path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/>', "Повернути", handleUndoMove],
     ['<circle cx="12" cy="10" r="5"/><path d="M9 18h6M10 21h4"/>', "Підказка", () => {
       const pack = computeTrainerOptions(state.grid, state, state.turn, (state.matchMoves || []).length, state.seenPos);
       state.advisor = pack;
