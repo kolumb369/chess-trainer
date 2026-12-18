@@ -1,3 +1,39 @@
+function handleResignClick() {
+  if (state.gameOver) return;
+  if (state.confirmAct !== "resign") {
+    state.confirmAct = "resign";
+    state.coachText = "Натисни «Здатися» ще раз для підтвердження.";
+    render();
+    return;
+  }
+  state.confirmAct = null;
+  state.drawerOpen = false;
+  if (typeof finishMatchWithReason === "function") {
+    finishMatchWithReason(0, "Здача партії");
+  } else {
+    state.gameOver = true;
+    state.status = "ПОРАЗКА: Здача партії";
+  }
+  render();
+}
+function handleDrawClick() {
+  if (state.gameOver) return;
+  if (state.confirmAct !== "draw") {
+    state.confirmAct = "draw";
+    state.coachText = "Натисни «Нічия» ще раз для підтвердження.";
+    render();
+    return;
+  }
+  state.confirmAct = null;
+  state.drawerOpen = false;
+  if (typeof finishMatchWithReason === "function") {
+    finishMatchWithReason(0.5, "Нічия за згодою гравців");
+  } else {
+    state.gameOver = true;
+    state.status = "НІЧИЯ: Нічия за згодою гравців";
+  }
+  render();
+}
 function buildAdvisorExplanation(pack, idx) {
   const opt = pack.options[idx];
   if (!opt) return "У цій позиції доступних ходів немає.";
@@ -34,7 +70,7 @@ function refreshTrainerAdvisor() {
 }
 function renderBitmapTitle(text) {
   return `<div class="bmp-word">` + text.toUpperCase().split("").map((ch) =>
-    ch === " " ? `<span class="bmp-gap"></span>` : `<img src="assets/font/${ch}.png?v=104" alt="${ch}">`
+    ch === " " ? `<span class="bmp-gap"></span>` : `<img src="assets/font/${ch}.png?v=105" alt="${ch}">`
   ).join("") + `</div>`;
 }
 function finalizeIfTerminal(sideToMove) {
@@ -55,7 +91,7 @@ function spawnEmotePopup(emId) {
   const stg = document.createElement("div");
   stg.className = "emote-stage";
   const img = document.createElement("img");
-  img.src = "assets/emotes/" + emId + ".png?v=104";
+  img.src = "assets/emotes/" + emId + ".png?v=105";
   img.alt = "";
   stg.appendChild(img);
   stg.addEventListener("animationend", () => stg.remove(), { once: true });
@@ -539,9 +575,9 @@ function renderMenuOrSettings(root) {
   const curAv = AVATARS.find((a) => a.id === state.cfg.avatar) || AVATARS[0];
   card.className = "menu-card" + (state.screen === "menu" ? " menu-bg" : " sub-gold");
   if (state.screen === "menu") {
-    const avHtml = `<img src="assets/avatar-main.png?v=104" alt="">`;
+    const avHtml = `<img src="assets/avatar-main.png?v=105" alt="">`;
     const crown = `<svg class="mateus-crown" viewBox="0 0 36 20"><path fill="#e8c97a" d="M3 16L1 5l9 5 8-8 8 8 9-5-2 11z"/></svg>`;
-    card.innerHTML = `<img class="menu-bg-img" src="assets/menu-bg.png?v=104" alt=""><div class="mateus-brand"><div class="mateus-avatar">${avHtml}</div>${crown}${renderBitmapTitle("MATEUS CHESS")}<p class="menu-sub">THINK. PLAN. WIN.</p><div class="mateus-rule">◆</div></div>`;
+    card.innerHTML = `<img class="menu-bg-img" src="assets/menu-bg.png?v=105" alt=""><div class="mateus-brand"><div class="mateus-avatar">${avHtml}</div>${crown}${renderBitmapTitle("MATEUS CHESS")}<p class="menu-sub">THINK. PLAN. WIN.</p><div class="mateus-rule">◆</div></div>`;
     const list = document.createElement("div");
     list.className = "mateus-list";
     const items = [
@@ -823,7 +859,7 @@ function render() {
   const eloMap = { easy: "400", medium: "600", hard: "1100" };
   const oppCard = document.createElement("div");
   oppCard.className = "p-card" + (state.turn !== state.playerSide ? " turn-active" : "");
-  oppCard.innerHTML = `<div class="p-badge"><img src="assets/pieces/bQ.png?v=104" alt=""></div><div class="p-meta"><span class="p-name">${MODE_UA[state.mode]}: ${LEVEL_UA[state.level]}</span><span class="p-elo">ELO ≈ ${eloMap[state.level] || "600"}</span></div><img class="emote-pop" src="assets/emotes/${state.botEmote || "e1"}.png?v=104" title="${BOT_QUIPS[state.botEmote] || ""}" alt=""><div class="p-clock" id="clock-opp">⏱ 10:00</div>`;
+  oppCard.innerHTML = `<div class="p-badge"><img src="assets/pieces/bQ.png?v=105" alt=""></div><div class="p-meta"><span class="p-name">${MODE_UA[state.mode]}: ${LEVEL_UA[state.level]}</span><span class="p-elo">ELO ≈ ${eloMap[state.level] || "600"}</span></div><img class="emote-pop" src="assets/emotes/${state.botEmote || "e1"}.png?v=105" title="${BOT_QUIPS[state.botEmote] || ""}" alt=""><div class="p-clock" id="clock-opp">⏱ 10:00</div>`;
   root.appendChild(oppCard);
   root.appendChild(buildEvalBarEl(state.grid));
   const frame = document.createElement("div");
@@ -876,7 +912,7 @@ function render() {
 
   const meCard = document.createElement("div");
   meCard.className = "p-card" + (state.turn === state.playerSide ? " turn-active" : "");
-  meCard.innerHTML = `<div class="p-badge"><img src="assets/avatar-main.png?v=104" alt=""></div><div class="p-meta"><span class="p-name">${state.cfg.nickname || "Ви"}<span class="mat-pill">${(() => { const d = computeMaterial(state.grid, state.playerSide).diff; return d > 0 ? "+" + d : d; })()}</span></span><span class="p-elo">ELO: ${500 + (state.cfg.points || 0)}</span></div>${state.meEmote ? `<img class="emote-pop" src="assets/emotes/${state.meEmote}.png?v=104" alt="">` : ""}<div class="p-clock" id="clock-me">⏱ 10:00</div>`;
+  meCard.innerHTML = `<div class="p-badge"><img src="assets/avatar-main.png?v=105" alt=""></div><div class="p-meta"><span class="p-name">${state.cfg.nickname || "Ви"}<span class="mat-pill">${(() => { const d = computeMaterial(state.grid, state.playerSide).diff; return d > 0 ? "+" + d : d; })()}</span></span><span class="p-elo">ELO: ${500 + (state.cfg.points || 0)}</span></div>${state.meEmote ? `<img class="emote-pop" src="assets/emotes/${state.meEmote}.png?v=105" alt="">` : ""}<div class="p-clock" id="clock-me">⏱ 10:00</div>`;
   const emBtn = mkBtn("😏", state.emoteOpen, () => { state.emoteOpen = !state.emoteOpen; render(); });
   emBtn.className = "emote-btn";
   meCard.appendChild(emBtn);
@@ -887,7 +923,7 @@ function render() {
     PLAYER_EMOTES.forEach((em) => {
       const b = document.createElement("button");
       b.className = "emote-pick";
-      b.innerHTML = `<img src="assets/emotes/${em.id}.png?v=104" alt=""><span>${em.label}</span>`;
+      b.innerHTML = `<img src="assets/emotes/${em.id}.png?v=105" alt=""><span>${em.label}</span>`;
       b.onclick = () => { state.meEmote = em.id; state.emoteOpen = false; render(); spawnEmotePopup(em.id); };
       tray.appendChild(b);
     });
@@ -896,10 +932,8 @@ function render() {
   const acts = document.createElement("div");
   acts.className = "act-row";
   const aDefs = [
-    ['<path d="M5 4v16M5 5h11l-2 4 2 4H5"/>', "Здатися", () => { if (state.confirmAct !== "resign") { state.confirmAct = "resign"; state.coachText = "Натисни «Здатися» ще раз для підтвердження."; render(); return; } state.confirmAct = null;
-  state.mistakeChoice = null; finishMatchWithReason(0, "Здача партії"); render(); }],
-    ['<path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/>', "Нічия", () => { if (state.confirmAct !== "draw") { state.confirmAct = "draw"; state.coachText = "Натисни «Нічия» ще раз для підтвердження."; render(); return; } state.confirmAct = null;
-  state.mistakeChoice = null; finishMatchWithReason(0.5, "Нічия за згодою гравців"); render(); }],
+    ['<path d="M5 4v16M5 5h11l-2 4 2 4H5"/>', "Здатися", handleResignClick],
+    ['<path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/>', "Нічия", handleDrawClick],
     ['<path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/>', "Повернути", () => {
       const s = state.history.pop();
       if (s) { state.grid = s.grid; state.turn = s.turn; state.lastMove = s.lastMove; state.castle = s.castle || cloneCastle(FRESH_CASTLE); state.ep = s.ep || null; state.playerPly = s.playerPly || 0; state.botPly = s.botPly || 0; state.gameOver = false; state.busy = false; state.selected = null; state.hintMove = null;
@@ -1148,7 +1182,7 @@ function render() {
   syncClockDom();
   state.animateMove = false;
 }
-fetch("data/lessons.json?v=104").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
+fetch("data/lessons.json?v=105").then((r) => r.json()).then((d) => { state.lessons = d; }).catch(() => {});
 resetGame();
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=104").catch(() => {});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=105").catch(() => {});

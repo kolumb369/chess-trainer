@@ -15,15 +15,15 @@ function renderAnyPieceSet(code, setKey) {
   const fileKey = (isW ? "w" : "b") + kind.toUpperCase();
   const key = setKey || "wood";
   if (key === "wood" || key === "royal" || key === "emerald") {
-    return `<img class="pc2d-prem" src="assets/pieces/2d-${key}/${fileKey}.png?v=104" alt="${fileKey}">`;
+    return `<img class="pc2d-prem" src="assets/pieces/2d-${key}/${fileKey}.png?v=105" alt="${fileKey}">`;
   }
   if (key === "png-oak") {
-    return `<img class="pc3d pc-img ${isW ? "pc-w" : "pc-b"}" src="assets/pieces/oak/${fileKey}.png?v=104" alt="${fileKey}">`;
+    return `<img class="pc3d pc-img ${isW ? "pc-w" : "pc-b"}" src="assets/pieces/oak/${fileKey}.png?v=105" alt="${fileKey}">`;
   }
   if (key === "png-diamond") {
-    return `<img class="pc3d pc-img ${isW ? "pc-w" : "pc-b"}" src="assets/pieces/diamond/${fileKey}.png?v=104" alt="${fileKey}">`;
+    return `<img class="pc3d pc-img ${isW ? "pc-w" : "pc-b"}" src="assets/pieces/diamond/${fileKey}.png?v=105" alt="${fileKey}">`;
   }
-  return `<img class="pc3d pc-img ${isW ? "pc-w" : "pc-b"}" src="assets/pieces/${fileKey}.png?v=104" alt="${fileKey}">`;
+  return `<img class="pc3d pc-img ${isW ? "pc-w" : "pc-b"}" src="assets/pieces/${fileKey}.png?v=105" alt="${fileKey}">`;
 }
 function renderPremium2DPiece(code, setKey) {
   return renderAnyPieceSet(code, setKey);
