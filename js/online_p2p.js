@@ -1,9 +1,30 @@
 const ONLINE_PREFIX = "mateus-chess-room-";
 
+function isOnlineMatchActive() {
+  return Boolean(typeof state !== "undefined" && state.online && state.online.active);
+}
+
+if (typeof botMove === "function" && typeof _origBotMoveOnline !== "function") {
+  var _origBotMoveOnline = botMove;
+  botMove = function () {
+    if (isOnlineMatchActive()) return "";
+    return _origBotMoveOnline.apply(this, arguments);
+  };
+}
+
+if (typeof checkMistakeBeforeBot === "function" && typeof _origMistakeOnline !== "function") {
+  var _origMistakeOnline = checkMistakeBeforeBot;
+  checkMistakeBeforeBot = function () {
+    if (isOnlineMatchActive()) return null;
+    return _origMistakeOnline.apply(this, arguments);
+  };
+}
+
 function ensureOnlineState() {
   if (!state.online) {
     state.online = {
       active: false,
+      started: false,
       peer: null,
       conn: null,
       roomCode: "",
@@ -21,6 +42,7 @@ function closeOnlineRoom() {
   try { if (on.conn) on.conn.close(); } catch (_) {}
   try { if (on.peer) on.peer.destroy(); } catch (_) {}
   on.active = false;
+  on.started = false;
   on.peer = null;
   on.conn = null;
   on.roomCode = "";
@@ -36,6 +58,10 @@ function sendOnlinePacket(pkt) {
 }
 
 function initCleanOnlineMatch(myColor) {
+  const on = ensureOnlineState();
+  on.active = true;
+  on.started = true;
+  state.mode = "solo";
   state.grid = startGrid();
   state.turn = "w";
   state.chosenColor = myColor;
@@ -59,15 +85,16 @@ function initCleanOnlineMatch(myColor) {
   state.gameOver = false;
   state.ratedDone = false;
   state.endSummary = null;
+  state.endPopupShown = false;
   state.pendingPromo = null;
   state.confirmAct = null;
   state.mistakeChoice = null;
+  state.allowWeakOnce = false;
   state.animateMove = false;
   state.drawerOpen = false;
   state.screen = "game";
-  if (typeof applySelectedTimeControl === "function") {
-    applySelectedTimeControl();
-  }
+  if (typeof closeEndPopupOnly === "function") closeEndPopupOnly();
+  if (typeof applySelectedTimeControl === "function") applySelectedTimeControl();
   state.status = myColor === "w" ? "Онлайн: твій хід (білі)" : "Онлайн: хід суперника (білі)";
   state.coachText = myColor === "w" ? "Партія почалася! Зроби перший хід білими." : "Партія почалася! Очікуй перший хід білих.";
   render();
@@ -76,16 +103,16 @@ function initCleanOnlineMatch(myColor) {
 function wireOnlineConn(conn, isHost) {
   const on = ensureOnlineState();
   on.conn = conn;
+  on.started = false;
   conn.on("open", () => {
     on.active = true;
-    const myColor = isHost ? "w" : "b";
     if (isHost) {
       sendOnlinePacket({
         type: "start",
         hostName: state.cfg.nickname || "Гравець",
         timeMode: state.cfg.timeMode || "10+0"
       });
-      initCleanOnlineMatch(myColor);
+      if (!on.started) initCleanOnlineMatch("w");
     } else {
       sendOnlinePacket({
         type: "hello",
@@ -95,13 +122,19 @@ function wireOnlineConn(conn, isHost) {
   });
   conn.on("data", (msg) => {
     if (!msg || typeof msg !== "object") return;
-    if (msg.type === "hello") {
+    if (msg.type === "hello" && isHost) {
       on.oppName = msg.guestName || "Суперник";
-      render();
-    } else if (msg.type === "start") {
+      sendOnlinePacket({
+        type: "start",
+        hostName: state.cfg.nickname || "Гравець",
+        timeMode: state.cfg.timeMode || "10+0"
+      });
+      if (!on.started) initCleanOnlineMatch("w");
+      else render();
+    } else if (msg.type === "start" && !isHost) {
       on.oppName = msg.hostName || "Суперник";
       if (msg.timeMode) state.cfg.timeMode = msg.timeMode;
-      initCleanOnlineMatch("b");
+      if (!on.started) initCleanOnlineMatch("b");
     } else if (msg.type === "move" && Array.isArray(msg.mv) && !state.gameOver) {
       const mv = msg.mv;
       const mover = state.turn;
@@ -138,6 +171,7 @@ function wireOnlineConn(conn, isHost) {
   });
   conn.on("close", () => {
     on.active = false;
+    on.started = false;
     on.statusText = "Суперник відʼєднався.";
     if (state.screen === "game" && !state.gameOver) {
       state.status = "Суперник відʼєднався";
