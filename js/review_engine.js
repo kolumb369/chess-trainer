@@ -15,9 +15,9 @@ function evalMoveScore(prevG, meta, side, mv) {
   const ng = copyG(prevG);
   const nm = { castle: cloneCastle(meta.castle), ep: meta.ep, halfMoves: meta.halfMoves || 0 };
   stepPiece(ng, mv, nm);
-  const oppInfo = inspectPosition(ng, opp);
-  if (oppInfo.status === "checkmate") return 29000;
-  if (oppInfo.status === "stalemate") return 0;
+  const oppLeg = getStrictLegalMoves(ng, opp, nm);
+  const oppChk = isKingAttackedStrict(ng, opp);
+  if (oppLeg.length === 0) return oppChk ? 29000 : 0;
   return -quiesce(ng, opp, -99999, 99999, 2);
 }
 
@@ -39,23 +39,28 @@ function analyzeReviewStep(moves, ply, viewerSide) {
   const mover = (ply - 1) % 2 === 0 ? "w" : "b";
   const opp = mover === "w" ? "b" : "w";
   const mv = moves[ply - 1];
-  const leg = validMoves(prev.grid, mover, prev.meta);
+  const leg = getStrictLegalMoves(prev.grid, mover, prev.meta);
   const ranked = leg.map((cand) => ({
     m: cand,
-    uci: sqName(cand[0], cand[1]) + "→" + sqName(cand[2], cand[3]),
+    uci: sqName(cand[0], cand[1]) + "→" + sqName(cand[2], cand[3]) + (cand[4] ? "=" + cand[4].toUpperCase() : ""),
     sc: evalMoveScore(prev.grid, prev.meta, mover, cand)
   })).sort((a, b) => b.sc - a.sc);
   const best = ranked[0] || null;
-  const playedUci = sqName(mv[0], mv[1]) + "→" + sqName(mv[2], mv[3]);
+  const playedUci = sqName(mv[0], mv[1]) + "→" + sqName(mv[2], mv[3]) + (mv[4] ? "=" + mv[4].toUpperCase() : "");
+  const wasIllegal = !isMoveTrulyLegal(prev.grid, mover, mv, prev.meta);
   const playedEntry = ranked.find((x) => x.uci === playedUci) || {
-    m: mv, uci: playedUci, sc: evalMoveScore(prev.grid, prev.meta, mover, mv)
+    m: mv,
+    uci: playedUci,
+    sc: wasIllegal ? -29000 : evalMoveScore(prev.grid, prev.meta, mover, mv)
   };
   const loss = best ? Math.max(0, best.sc - playedEntry.sc) : 0;
-  const badge = loss === 0 ? "Найкращий"
+  const badge = wasIllegal ? "Нелегальний хід"
+    : loss === 0 ? "Найкращий"
     : loss <= 25 ? "Відмінний"
     : loss <= 70 ? "Хороший"
     : loss <= 150 ? "Неточність"
     : loss <= 300 ? "Помилка" : "Груба помилка";
+
   const movedPiece = prev.grid[mv[0]][mv[1]] || cur.grid[mv[2]][mv[3]];
   const capPiece = prev.grid[mv[2]][mv[3]];
   const pName = movedPiece ? MAT_NAME[movedPiece.toLowerCase()] : "фігура";
@@ -67,6 +72,25 @@ function analyzeReviewStep(moves, ply, viewerSide) {
     special.push("взяття на проході");
   }
   if (mv[4]) special.push("перетворення пішака на " + (MAT_NAME[mv[4]] || "ферзя"));
+
+  const oppLeg = getStrictLegalMoves(cur.grid, opp, cur.meta);
+  const oppChk = isKingAttackedStrict(cur.grid, opp);
+  const checkAttackers = oppChk ? findCheckingAttackers(cur.grid, opp) : [];
+  const checkDesc = checkAttackers.length
+    ? checkAttackers.map((a) => `${a.name} із поля ${a.sq}`).join(" і ")
+    : "";
+  const oppKingSq = findKingSquare(cur.grid, opp);
+  const kingCoord = oppKingSq ? sqName(oppKingSq[0], oppKingSq[1]) : "";
+
+  let statusNote = "";
+  if (oppLeg.length === 0 && oppChk) {
+    statusNote = `МАТ королю на ${kingCoord}! Загроза: ${checkDesc}.`;
+  } else if (oppLeg.length === 0 && !oppChk) {
+    statusNote = "ПАТ! У суперника немає жодного легального ходу (нічия).";
+  } else if (oppChk) {
+    statusNote = `ШАХ королю на ${kingCoord}! Загроза виникла від: ${checkDesc}.`;
+  }
+
   const happened = capPiece
     ? `${pName} ${playedUci} забрав ${MAT_NAME[capPiece.toLowerCase()]}`
     : `${pName} перейшов ${playedUci}` + (special.length ? ` (${special.join(", ")})` : "");
@@ -74,38 +98,37 @@ function analyzeReviewStep(moves, ply, viewerSide) {
     ? "боротьба за центральні поля та свободу фігур"
     : (capPiece ? "спрощення позиції або виграш матеріалу" : "перегрупування й підготовка атаки або захисту");
   const threats = findSeriousThreats(cur.grid, mover);
-  const threatTxt = threats.length
-    ? threats.map((t) => t.text).join("; ")
-    : "прямих тактичних загроз суперника одразу немає";
-  const why = loss <= 70
-    ? "хід зберігає стійку координацію фігур і не послаблює короля"
-    : `втрачено близько ${(loss / 100).toFixed(1)} пішака оцінки через послаблення або пропущену тактику`;
+  const threatTxt = checkAttackers.length
+    ? `активний шах від ${checkDesc}`
+    : (threats.length ? threats.map((t) => t.text).join("; ") : "прямих тактичних загроз суперника одразу немає");
+  const why = wasIllegal
+    ? "хід залишає власного короля під шахом і порушує правила шахів"
+    : (loss <= 70 ? "хід зберігає стійку координацію фігур і не послаблює короля" : `втрачено близько ${(loss / 100).toFixed(1)} пішака оцінки через послаблення або пропущену тактику`);
   const better = best && best.uci !== playedUci
     ? `краще було ${best.uci}`
-    : "зіграно найточніше продовження у цій позиції";
+    : "зіграно найточніше легальне продовження у цій позиції";
   const mat = computeMaterial(cur.grid, viewerSide || "w");
   const balTxt = mat.diff > 0 ? `+${mat.diff}` : String(mat.diff);
-  const impact = inspectPosition(cur.grid, opp).status === "checkmate"
-    ? "партію завершено матом"
-    : inspectPosition(cur.grid, opp).status === "stalemate"
-      ? "зафіксовано пат (нічия)"
-      : `матеріальний баланс: ${balTxt}`;
+  const impact = statusNote || `матеріальний баланс: ${balTxt}.`;
   const alts = ranked.slice(0, 3).map((x) => `${x.uci} (${(x.sc / 100).toFixed(1)})`);
+  const redArrows = checkAttackers.length ? checkAttackers.map((a) => a.move) : threats.map((t) => t.m);
+
   return {
     grid: cur.grid,
     last: mv,
     bestMove: best ? best.m : null,
-    threatMoves: threats.map((t) => t.m),
+    threatMoves: redArrows,
     badge,
-    isDrop: loss > 70,
+    isDrop: loss > 70 || wasIllegal,
     alternatives: alts,
     text: [
       `[${badge}] Що відбулося: ${happened}.`,
+      statusNote ? statusNote : "",
       `Ідея: ${idea}.`,
-      `Загрози суперника: ${threatTxt}.`,
+      `Загрози: ${threatTxt}.`,
       `Оцінка: ${why}.`,
       `Як краще: ${better}.`,
-      `Вплив: ${impact}.`
-    ].join(" ")
+      `Вплив: ${impact}`
+    ].filter(Boolean).join(" ")
   };
 }
