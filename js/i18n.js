@@ -33,6 +33,31 @@ const I18N_EXACT_EN = {
   "Груба помилка": "Blunder", "Нелегальний хід": "Illegal Move"
 };
 const I18N_PHRASES_EN = [
+  ['Elo Elo', 'Elo'],
+  ['Стартова позиція партії. Натискай «Вперед ›» або обери хід зі списку нижче.', 'Starting position. Tap Next or pick a move from the list below.'],
+  ['ПЕРЕМОГА', 'VICTORY'],
+  ['ПОРАЗКА', 'DEFEAT'],
+  ['НІЧИЯ', 'DRAW'],
+  ['Старт', 'Start'],
+  ['забрав', 'captured'],
+  ['перейшов', 'moved'],
+  ['виконано рокіровку', 'castled'],
+  ['взяття на проході', 'en passant capture'],
+  ['перетворення пішака на', 'pawn promoted to'],
+  ['боротьба за центральні поля та свободу фігур', 'fight for central squares and piece activity'],
+  ['спрощення позиції або виграш матеріалу', 'simplifying the position or winning material'],
+  ['перегрупування й підготовка атаки або захисту', 'regrouping and preparing attack or defense'],
+  ['активний шах від', 'active check from'],
+  ['із поля', 'from'],
+  ['хід залишає власного короля під шахом і порушує правила шахів', 'move leaves own king in check and violates chess rules'],
+  ['хід зберігає стійку координацію фігур і не послаблює короля', 'move keeps solid piece coordination and king safety'],
+  ['втрачено близько', 'lost about'],
+  ['пішака оцінки через послаблення або пропущену тактику', 'pawns of eval due to weakening or missed tactics'],
+  ['краще було', 'better was'],
+  ['зіграно найточніше легальне продовження у цій позиції', 'played the most accurate legal continuation here'],
+  ['матеріальний баланс:', 'material balance:'],
+  ['У суперника немає жодного легального ходу (нічия).', 'Opponent has no legal moves (draw).'],
+
   ['Початок партії: контролюй центр, виводь коней і слонів та бережи короля.', 'Opening: control the center, develop knights and bishops, and castle safely.'],
   ['твій хід (білі)', 'your turn (White)'],
   ['твій хід (чорні)', 'your turn (Black)'],
@@ -182,7 +207,7 @@ function applyDomTranslations() {
 }
 function mountMenuLangSwitch() {
   document.querySelectorAll(".menu-lang-bar").forEach((el) => el.remove());
-  if (typeof state === "undefined") return;
+  if (typeof state === "undefined" || (state.screen !== "menu" && state.screen !== "settings")) return;
   const cur = getAppLang();
   const bar = document.createElement("div");
   bar.className = "menu-lang-bar lang-bar-top";
