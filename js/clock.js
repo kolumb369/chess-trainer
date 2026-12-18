@@ -9,6 +9,7 @@ function fmtClock(sec) {
 }
 
 function syncClockDom() {
+  if (typeof state === "undefined" || typeof getTimeSec !== "function") return;
   const modeKey = (state.cfg && state.cfg.timeMode) || "10+0";
   const isOff = modeKey === "off";
   if (!state.clockStarted) {

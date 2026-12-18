@@ -23,3 +23,4 @@
 - js/pieces.js — 6 комплектів фігур (wood, royal, emerald, png-marble, png-oak, png-diamond)
 - js/board_dom.js — точкове оновлення 64 клітинок без перебудови DOM
 - js/app.js — стан state, меню, налаштування, рейтинг, рендер
+- Порядок скриптів: js/app.js створює state і вантажиться ПІСЛЯ rules_core, engine, v80_features, pieces, board_dom, але ДО js/clock.js і js/match_actions.js.
