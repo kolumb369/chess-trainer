@@ -56,7 +56,7 @@ function getXmasState() {
 
 function getXmasAudio() {
   if (!window.__xmasAudio) {
-    const a = new Audio("assets/xmas/music.mp3?v=152");
+    const a = new Audio("assets/xmas/music.mp3?v=153");
     a.loop = true;
     a.volume = 0.35;
     window.__xmasAudio = a;
@@ -89,7 +89,7 @@ function syncXmasSnowLayer() {
     const f = document.createElement("span");
     f.className = "xmas-flake";
     const sz = 8 + (i % 4) * 2;
-    const src = i % 2 === 0 ? "assets/xmas/flake1.png?v=152" : "assets/xmas/flake2.png?v=152";
+    const src = i % 2 === 0 ? "assets/xmas/flake1.png?v=153" : "assets/xmas/flake2.png?v=153";
     const dur = 8 + (i % 6) * 1.5;
     const delay = -1 * ((i * 0.73) % dur);
     f.style.left = ((i * 13 + (i % 3) * 7) % 98) + "vw";
@@ -111,20 +111,21 @@ function mountXmasDecor() {
   document.querySelectorAll(".mateus-brand").forEach((br) => {
     br.style.position = "relative";
     br.style.overflow = "visible";
-    br.insertAdjacentHTML("beforeend", `<img class="xmas-hat" src="assets/xmas/hat.png?v=152" style="position:absolute;top:-18px;left:calc(50% - 10px);width:44px;height:36px;object-fit:contain;pointer-events:none;transform:rotate(10deg);z-index:30;" alt="">`);
+    br.insertAdjacentHTML("beforeend", `<img class="xmas-hat" src="assets/xmas/hat.png?v=153" style="position:absolute;top:-18px;left:calc(50% - 10px);width:44px;height:36px;object-fit:contain;pointer-events:none;transform:rotate(10deg);z-index:30;" alt="">`);
   });
   document.querySelectorAll(".p-badge").forEach((el) => {
     el.style.position = "relative";
-    el.insertAdjacentHTML("beforeend", `<img class="xmas-hat" src="assets/xmas/hat.png?v=152" style="position:absolute;top:-15px;right:-9px;width:34px;height:28px;object-fit:contain;pointer-events:none;z-index:25;" alt="">`);
+    el.insertAdjacentHTML("beforeend", `<img class="xmas-hat" src="assets/xmas/hat.png?v=153" style="position:absolute;top:-15px;right:-9px;width:34px;height:28px;object-fit:contain;pointer-events:none;z-index:25;" alt="">`);
   });
   document.querySelectorAll(".board-frame").forEach((fr) => {
     fr.style.position = "relative";
-    fr.insertAdjacentHTML("beforeend", `<img class="xmas-holly" src="assets/xmas/holly.png?v=152" style="position:absolute;top:-12px;right:-10px;width:32px;height:32px;object-fit:contain;pointer-events:none;z-index:25;" alt="">`);
-    fr.insertAdjacentHTML("beforeend", `<img class="xmas-holly" src="assets/xmas/holly.png?v=152" style="position:absolute;top:-12px;left:-10px;width:32px;height:32px;object-fit:contain;pointer-events:none;transform:scaleX(-1);z-index:25;" alt="">`);
+    fr.insertAdjacentHTML("beforeend", `<img class="xmas-holly" src="assets/xmas/holly.png?v=153" style="position:absolute;top:-12px;right:-10px;width:32px;height:32px;object-fit:contain;pointer-events:none;z-index:25;" alt="">`);
+    fr.insertAdjacentHTML("beforeend", `<img class="xmas-holly" src="assets/xmas/holly.png?v=153" style="position:absolute;top:-12px;left:-10px;width:32px;height:32px;object-fit:contain;pointer-events:none;transform:scaleX(-1);z-index:25;" alt="">`);
   });
+  if (typeof state === "undefined" || state.screen !== "menu") return;
   const ctrl = document.createElement("div");
   ctrl.className = "xmas-ctrl";
-  ctrl.style.cssText = "position:fixed;top:10px;left:12px;z-index:1500;display:grid;grid-template-columns:36px 36px;gap:6px;";
+  ctrl.style.cssText = "position:fixed;bottom:calc(10px + env(safe-area-inset-bottom, 0px));left:50%;transform:translateX(-50%);z-index:1500;display:grid;grid-template-columns:36px 36px;gap:8px;";
   const bSnow = document.createElement("button");
   bSnow.type = "button";
   bSnow.textContent = "❄";
