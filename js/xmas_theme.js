@@ -53,9 +53,9 @@ function ensureXmasStyles() {
 }
 
 function getXmasState() {
-  if (!state.cfg) return { snow: true, music: false };
+  if (!state.cfg) return { snow: true, music: true };
   if (typeof state.cfg.xmasSnow !== "boolean") state.cfg.xmasSnow = true;
-  if (typeof state.cfg.xmasMusic !== "boolean") state.cfg.xmasMusic = false;
+  if (typeof state.cfg.xmasMusic !== "boolean") state.cfg.xmasMusic = true;
   return { snow: state.cfg.xmasSnow, music: state.cfg.xmasMusic };
 }
 
@@ -168,3 +168,18 @@ if (typeof render === "function" && typeof _origRenderXmas !== "function") {
 }
 if (!window.__xmasLoop) window.__xmasLoop = setInterval(tickXmasMusic, 900);
 mountXmasDecor();
+
+function unlockXmasAutoplay() {
+  const xs = getXmasState();
+  if (!xs.music || state.cfg.sound === false) return;
+  playXmasBar();
+}
+if (!window.__xmasUnlockBound) {
+  window.__xmasUnlockBound = true;
+  document.addEventListener("pointerdown", (e) => {
+    if (e.target && e.target.closest && e.target.closest(".xmas-ctrl")) return;
+    unlockXmasAutoplay();
+  }, { passive: true });
+  document.addEventListener("keydown", unlockXmasAutoplay, { passive: true });
+}
+unlockXmasAutoplay();
