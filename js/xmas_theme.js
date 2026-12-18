@@ -8,21 +8,47 @@ const XMAS_NOTES = [
 ];
 
 function ensureXmasStyles() {
-  if (document.getElementById("xmas-anim-style")) return;
-  const st = document.createElement("style");
-  st.id = "xmas-anim-style";
+  let st = document.getElementById("xmas-anim-style");
+  if (!st) {
+    st = document.createElement("style");
+    st.id = "xmas-anim-style";
+    document.head.appendChild(st);
+  }
   st.textContent = `
-    @keyframes xmasDriftSpin {
-      0% { transform: translate3d(0, -24px, 0) rotate(0deg); opacity: 0; }
-      10% { opacity: 0.92; }
-      50% { transform: translate3d(20px, 52vh, 0) rotate(180deg); opacity: 0.88; }
-      90% { opacity: 0.8; }
-      100% { transform: translate3d(-12px, 104vh, 0) rotate(360deg); opacity: 0; }
+    @keyframes xmasSmoothFall {
+      0% { transform: translate3d(0, -14px, 0); }
+      100% { transform: translate3d(14px, 103vh, 0); }
+    }
+    .xmas-snow-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 1;
+      contain: strict;
+    }
+    .xmas-flake {
+      position: absolute;
+      top: 0;
+      opacity: 0.72;
+      will-change: transform;
+      backface-visibility: hidden;
+      animation-name: xmasSmoothFall;
+      animation-timing-function: linear;
+      animation-iteration-count: infinite;
+    }
+    .xmas-flake > img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .board-frame, .p-card, .bar, .coach-box, .eval-bar, .advisor-box, .mateus-list, .mateus-brand, .top-bar {
+      position: relative;
+      z-index: 4;
     }
     .mateus-avatar, .p-badge { overflow: visible !important; }
-    .xmas-flake { will-change: transform; }
   `;
-  document.head.appendChild(st);
 }
 
 function getXmasState() {
@@ -65,47 +91,59 @@ function tickXmasMusic() {
   if (!window.__xmasNextAt || Date.now() >= window.__xmasNextAt) playXmasBar();
 }
 
+function syncXmasSnowLayer() {
+  const xs = getXmasState();
+  const existing = document.querySelector(".xmas-snow-layer");
+  if (!xs.snow) {
+    if (existing) existing.remove();
+    return;
+  }
+  if (existing) return;
+  const layer = document.createElement("div");
+  layer.className = "xmas-snow-layer";
+  for (let i = 0; i < 42; i++) {
+    const f = document.createElement("span");
+    f.className = "xmas-flake";
+    const sz = 6 + (i % 4) * 1.6;
+    const src = i % 2 === 0 ? "assets/xmas/flake1.png?v=143" : "assets/xmas/flake2.png?v=143";
+    const dur = 8 + (i % 6) * 1.5;
+    const delay = -1 * ((i * 0.73) % dur);
+    f.style.left = ((i * 23) % 98) + "vw";
+    f.style.width = sz + "px";
+    f.style.height = sz + "px";
+    f.style.animationDuration = dur + "s";
+    f.style.animationDelay = delay + "s";
+    f.innerHTML = `<img src="${src}" alt="">`;
+    layer.appendChild(f);
+  }
+  document.body.insertBefore(layer, document.body.firstChild);
+}
+
 function mountXmasDecor() {
   ensureXmasStyles();
-  document.querySelectorAll(".xmas-snow-layer, .xmas-ctrl, .xmas-hat, .xmas-holly").forEach((el) => el.remove());
+  syncXmasSnowLayer();
+  document.querySelectorAll(".xmas-ctrl, .xmas-hat, .xmas-holly").forEach((el) => el.remove());
   const xs = getXmasState();
-  if (xs.snow) {
-    const layer = document.createElement("div");
-    layer.className = "xmas-snow-layer";
-    layer.style.cssText = "position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:820;";
-    for (let i = 0; i < 24; i++) {
-      const f = document.createElement("span");
-      f.className = "xmas-flake";
-      const sz = 16 + (i % 4) * 4;
-      const src = i % 2 === 0 ? "assets/xmas/flake1.png?v=142" : "assets/xmas/flake2.png?v=142";
-      const dur = 6 + (i % 5) * 1.4;
-      const delay = -1 * ((i * 0.85) % dur);
-      f.style.cssText = `position:absolute;top:0;left:${(i * 29) % 96}vw;width:${sz}px;height:${sz}px;animation:xmasDriftSpin ${dur}s linear ${delay}s infinite;`;
-      f.innerHTML = `<img src="${src}" style="width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6));" alt="">`;
-      layer.appendChild(f);
-    }
-    document.body.appendChild(layer);
-  }
   document.querySelectorAll(".mateus-avatar, .p-badge").forEach((el) => {
     el.style.position = "relative";
-    el.insertAdjacentHTML("beforeend", `<img class="xmas-hat" src="assets/xmas/hat.png?v=142" style="position:absolute;top:-16px;right:-10px;width:36px;height:30px;object-fit:contain;pointer-events:none;z-index:20;" alt="">`);
+    el.insertAdjacentHTML("beforeend", `<img class="xmas-hat" src="assets/xmas/hat.png?v=143" style="position:absolute;top:-15px;right:-9px;width:34px;height:28px;object-fit:contain;pointer-events:none;z-index:20;" alt="">`);
   });
   document.querySelectorAll(".board-frame").forEach((fr) => {
     fr.style.position = "relative";
-    fr.insertAdjacentHTML("beforeend", `<img class="xmas-holly" src="assets/xmas/holly.png?v=142" style="position:absolute;top:-12px;right:-10px;width:34px;height:34px;object-fit:contain;pointer-events:none;z-index:20;" alt="">`);
+    fr.insertAdjacentHTML("beforeend", `<img class="xmas-holly" src="assets/xmas/holly.png?v=143" style="position:absolute;top:-12px;right:-10px;width:32px;height:32px;object-fit:contain;pointer-events:none;z-index:20;" alt="">`);
   });
   const ctrl = document.createElement("div");
   ctrl.className = "xmas-ctrl";
-  ctrl.style.cssText = "position:fixed;bottom:10px;left:10px;z-index:880;display:grid;grid-template-columns:30px 30px;gap:4px;";
+  ctrl.style.cssText = "position:fixed;bottom:8px;left:8px;z-index:880;display:grid;grid-template-columns:28px 28px;gap:4px;";
   const bSnow = document.createElement("button");
   bSnow.type = "button";
   bSnow.textContent = "❄";
-  bSnow.style.cssText = `width:30px;height:26px;padding:0;margin:0;border-radius:6px;display:grid;place-items:center;font-size:13px;border:1px solid ${xs.snow ? "#f6dc92" : "rgba(212,175,55,0.5)"};background:${xs.snow ? "#8e1414" : "rgba(20,14,9,0.85)"};color:#fff8e1;`;
-  bSnow.onclick = () => { state.cfg.xmasSnow = !xs.snow; saveCfg(state.cfg); mountXmasDecor(); };
+  bSnow.style.cssText = `width:28px;height:24px;padding:0;margin:0;border-radius:6px;display:grid;place-items:center;font-size:12px;border:1px solid ${xs.snow ? "#f6dc92" : "rgba(212,175,55,0.5)"};background:${xs.snow ? "#8e1414" : "rgba(20,14,9,0.85)"};color:#fff8e1;`;
+  bSnow.onclick = () => { state.cfg.xmasSnow = !xs.snow; saveCfg(state.cfg); syncXmasSnowLayer(); mountXmasDecor(); };
   const bMus = document.createElement("button");
   bMus.type = "button";
   bMus.textContent = "♪";
-  bMus.style.cssText = `width:30px;height:26px;padding:0;margin:0;border-radius:6px;display:grid;place-items:center;font-size:13px;border:1px solid ${xs.music ? "#f6dc92" : "rgba(212,175,55,0.5)"};background:${xs.music ? "#8e1414" : "rgba(20,14,9,0.85)"};color:#fff8e1;`;
+  bMus.style.cssText = `width:28px;height:24px;padding:0;margin:0;border-radius:6px;display:grid;place-items:center;font-size:12px;border:1px solid ${xs.music ? "#f6dc92" : "rgba(212,175,55,0.5)"};background:${xs.music ? "#8e1414" : "rgba(20,14,9,0.85)"};color:#fff8e1;`;
   bMus.onclick = () => {
     state.cfg.xmasMusic = !xs.music;
     window.__xmasNextAt = 0;
