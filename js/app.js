@@ -793,35 +793,9 @@ function render() {
   const dots = state.selected
     ? validMoves(state.grid, state.turn, state).filter((mv) => mv[0] === state.selected[0] && mv[1] === state.selected[1])
     : [];
-  const board = document.createElement("div");
-  board.className = "board theme-" + state.theme;
-  order.forEach((r) => order.forEach((c) => {
-    const sq = document.createElement("div");
-    const sel = state.selected && state.selected[0] === r && state.selected[1] === c;
-    const dot = dots.some((mv) => mv[2] === r && mv[3] === c);
-    const lm = state.lastMove && ((state.lastMove[0] === r && state.lastMove[1] === c) || (state.lastMove[2] === r && state.lastMove[3] === c));
-    const hm = state.hintMove && ((state.hintMove[0] === r && state.hintMove[1] === c) || (state.hintMove[2] === r && state.hintMove[3] === c));
-    sq.className = "sq " + ((r + c) % 2 ? "dark" : "light") + (sel ? " sel" : "") + (dot ? " dot" : "") + (lm ? " last" : "") + (hm ? " hint-sq" : "");
-    const pCode = state.grid[r][c];
-    if (pCode) {
-      sq.innerHTML = pieceSvgHtml(pCode);
-      if (state.animateMove && state.lastMove && state.lastMove[2] === r && state.lastMove[3] === c) {
-        const el = sq.firstElementChild;
-        const sign = state.flipped ? -1 : 1;
-        el.style.setProperty("--dx", (state.lastMove[1] - state.lastMove[3]) * 104 * sign + "%");
-        el.style.setProperty("--dy", (state.lastMove[0] - state.lastMove[2]) * 104 * sign + "%");
-        el.classList.add("glide");
-      }
-    }
-    sq.onclick = () => onTap(r, c);
-    board.appendChild(sq);
-  }));
+  const board = ensureBoardElement(order);
+  patchBoardCells(board, order, dots);
   frame.appendChild(board);
-  if (state.hintMove || (state.threatMoves && state.threatMoves.length)) {
-    const wrap = document.createElement("div");
-    wrap.innerHTML = buildArrowsSvg(state.hintMove, state.threatMoves, state.flipped, state.altMoves);
-    board.appendChild(wrap.firstElementChild);
-  }
 
   const files = document.createElement("div");
   files.className = "files-row";
