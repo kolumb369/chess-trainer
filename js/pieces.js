@@ -1,3 +1,4 @@
+try{const c=JSON.parse(localStorage.getItem("mateus_chess_cfg")||"{}");if(!c.matteMigrated){c.pieceSet="matte";c.matteMigrated=true;localStorage.setItem("mateus_chess_cfg",JSON.stringify(c));}}catch(_){}
 const PIECE_SETS_6 = [
   { key: "matte", label: "2D Matte" },
   { key: "wood", label: "2D Classic Wood" },

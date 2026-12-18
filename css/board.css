@@ -334,3 +334,5 @@ body.in-game .board-frame .pc3d.glide {
 
 body.in-game .board-frame .board{background:url("../assets/board-matte.png?v=155") center/cover no-repeat!important}
 body.in-game .board-frame .sq.light,body.in-game .board-frame .sq.dark{background:transparent!important}
+
+body.in-game .board-frame .board,body.in-game .board-frame .board[class*="theme-"],.review-frame .board{background-image:url("../assets/board-matte.png?v=156")!important;background-size:cover!important;background-position:center!important}
