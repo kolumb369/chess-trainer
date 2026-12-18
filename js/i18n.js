@@ -33,6 +33,26 @@ const I18N_EXACT_EN = {
   "Груба помилка": "Blunder", "Нелегальний хід": "Illegal Move"
 };
 const I18N_PHRASES_EN = [
+  ['Початок партії: контролюй центр, виводь коней і слонів та бережи короля.', 'Opening: control the center, develop knights and bishops, and castle safely.'],
+  ['твій хід (білі)', 'your turn (White)'],
+  ['твій хід (чорні)', 'your turn (Black)'],
+  ['РЕЖИМ, БОТ І ДОШКА', 'MODE, BOT & BOARD'],
+  ['ДЕБЮТИ ТА СХЕМИ (БІЛІ)', 'OPENINGS & SYSTEMS (WHITE)'],
+  ['ЗАХИСТИ БОТА (ЧОРНІ, З 2-ГО ХОДУ)', 'BOT DEFENSES (BLACK, FROM MOVE 2)'],
+  ['КОЛІР І ДОШКА', 'COLOR & BOARD'],
+  ['Режим:', 'Mode:'],
+  ['Дошка:', 'Board:'],
+  ['Вільний', 'Free Play'],
+  ['Лондон', 'London'],
+  ['Гроб', 'Grob'],
+  ['Німцовіч-Ларсен', 'Nimzo-Larsen'],
+  ['Французький', 'French'],
+  ["Слов'янський", 'Slav'],
+  ['Староіндійський', "King's Indian"],
+  ['Сучасний', 'Modern'],
+  ['За білих', 'Play White'],
+  ['За чорних', 'Play Black'],
+
   ["Тренувальна партія — рейтинг не змінюється", "Training game — rating unchanged"],
   ["Гра один проти одного за 4-значним кодом", "Play 1v1 using a 4-digit room code"],
   ["Створи кімнату або введи 4-значний код друга.", "Create a room or enter a friend 4-digit code."],
@@ -162,7 +182,7 @@ function applyDomTranslations() {
 }
 function mountMenuLangSwitch() {
   document.querySelectorAll(".menu-lang-bar").forEach((el) => el.remove());
-  if (typeof state === "undefined" || state.screen !== "menu") return;
+  if (typeof state === "undefined") return;
   const cur = getAppLang();
   const bar = document.createElement("div");
   bar.className = "menu-lang-bar lang-bar-top";
