@@ -8,6 +8,9 @@ function handleResignClick() {
   }
   state.confirmAct = null;
   state.drawerOpen = false;
+  if (state.online && state.online.active && typeof sendOnlinePacket === "function") {
+    sendOnlinePacket({ type: "resign" });
+  }
   if (typeof finishMatchWithReason === "function") {
     finishMatchWithReason(0, "Здача партії");
   } else {
@@ -27,6 +30,9 @@ function handleDrawClick() {
   }
   state.confirmAct = null;
   state.drawerOpen = false;
+  if (state.online && state.online.active && typeof sendOnlinePacket === "function") {
+    sendOnlinePacket({ type: "draw" });
+  }
   if (typeof finishMatchWithReason === "function") {
     finishMatchWithReason(0.5, "Нічия за згодою гравців");
   } else {
