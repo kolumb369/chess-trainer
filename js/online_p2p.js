@@ -270,3 +270,27 @@ function renderOnlineCard(card) {
   backBtn.className = "mateus-item";
   card.appendChild(backBtn);
 }
+
+function syncOnlineActionButtons() {
+  const on = Boolean(typeof state !== "undefined" && state.online && state.online.active);
+  document.querySelectorAll(".act-btn").forEach((btn) => {
+    const t = (btn.textContent || "").trim();
+    const hide = on && ["Повернути", "Undo", "Підказка", "Hint", "Аналіз", "Analysis"].some((w) => t.includes(w));
+    btn.style.display = hide ? "none" : "";
+  });
+}
+if (typeof handleUndoMove === "function" && typeof _origUndoOnline !== "function") {
+  var _origUndoOnline = handleUndoMove;
+  handleUndoMove = function () {
+    if (isOnlineMatchActive()) return;
+    return _origUndoOnline.apply(this, arguments);
+  };
+}
+if (typeof render === "function" && typeof _origRenderOnlineUi !== "function") {
+  var _origRenderOnlineUi = render;
+  render = function () {
+    const out = _origRenderOnlineUi.apply(this, arguments);
+    syncOnlineActionButtons();
+    return out;
+  };
+}
